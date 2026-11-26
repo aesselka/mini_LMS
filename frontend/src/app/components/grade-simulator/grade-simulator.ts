@@ -47,6 +47,7 @@ const MOCK_DATA: CourseStanding[] = [
           Total: <b>{{ total(c) | number:'1.0-1' }}</b>
           <span class="badge">{{ label(c) }}</span>
         </div>
+                <small class="hint">Max possible: {{ maxTotal(c) | number:'1.0-1' }}</small>
       </article>
     </section>
   `,
@@ -55,8 +56,16 @@ const MOCK_DATA: CourseStanding[] = [
 .card { box-sizing: border-box; width: 100%; padding: 16px; border-radius: 12px; border: 2px solid transparent;
         background: rgba(128,128,128,.12); transition: background .25s, border-color .25s; }
 .card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-    .card input[type=range] { width: 100%; }
+  .card input[type=range] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
     .result { margin-top: 8px; display: flex; gap: 10px; align-items: center; }
+    <small>Max possible: {{ c.current_midterm_avg * 0.6 + 40 | number:'1.0-1' }}</small>
     .badge { padding: 2px 10px; border-radius: 999px; font-size: 13px; }
 
     .high { background: rgba(46,158,91,.18); border-color: #2e9e5b; }
@@ -66,6 +75,7 @@ const MOCK_DATA: CourseStanding[] = [
     .risk { background: rgba(211,58,47,.18); border-color: #d33a2f; }
     .risk .badge { background: #d33a2f; color: #fff; }
     .err  { color: #d33a2f; }
+    .hint { display: block; margin-top: 6px; opacity: .7; font-size: 12px; text-align: left; }
   `],
 })
 export class GradeSimulatorComponent implements OnInit {
@@ -100,6 +110,11 @@ export class GradeSimulatorComponent implements OnInit {
   // 60% midterm + 40% final
   total(c: CourseStanding): number {
     return c.current_midterm_avg * 0.6 + (this.expectedFinal[c.course_id] ?? 0) * 0.4;
+  }
+
+   // Максимум, который можно получить при экзамене 100
+  maxTotal(c: CourseStanding): number {
+    return c.current_midterm_avg * 0.6 + 100 * 0.4;
   }
 
   zone(c: CourseStanding): Zone {
