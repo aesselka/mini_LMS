@@ -14,6 +14,7 @@ import { Register } from './pages/register/register';
 import { ForgotPassword } from './pages/forgot-password/forgot-password';
 import { ResetPassword } from './pages/reset-password/reset-password';
 import { Settings } from './pages/settings/settings';
+import { ProfileEdit } from './pages/profile-edit/profile-edit';
 import { Achievements } from './pages/achievements/achievements';
 import { authGuard, guestGuard } from './services/auth.guard';
 
@@ -23,6 +24,7 @@ export const routes: Routes = [
   { path: 'login', component: Login, canActivate: [guestGuard] },
   { path: 'register', component: Register, canActivate: [guestGuard] },
   { path: 'profile', component: Profile, canActivate: [authGuard] },
+  { path: 'profile/edit', component: ProfileEdit, canActivate: [authGuard] },
   { path: 'settings', component: Settings, canActivate: [authGuard] },
   { path: 'achievements', component: Achievements, canActivate: [authGuard] },
   { path: 'forgot-password', component: ForgotPassword, canActivate: [guestGuard] },

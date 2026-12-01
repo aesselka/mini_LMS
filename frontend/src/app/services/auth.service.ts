@@ -64,14 +64,21 @@ export class AuthService {
   }
   
 
-    // Обновляет имя, фамилию и email текущего пользователя (PATCH /api/auth/me/)
-  updateProfile(data: { first_name: string; last_name: string; email: string }): Observable<User> {
+  // Обновляет ник, имя, фамилию и email текущего пользователя (PATCH /api/auth/me/)
+  updateProfile(data: Partial<Pick<User, 'username' | 'first_name' | 'last_name' | 'email'>>): Observable<User> {
     return this.http.patch<User>(`${API_URL}/auth/me/`, data).pipe(
       tap((user) => {
         localStorage.setItem(USER_KEY, JSON.stringify(user));
         this.currentUser.set(user);
       }),
     );
+  }
+
+  // Свободен ли ник (свой текущий считается свободным): GET /api/auth/check-username/
+  checkUsername(username: string): Observable<{ available: boolean; detail?: string }> {
+    return this.http.get<{ available: boolean; detail?: string }>(`${API_URL}/auth/check-username/`, {
+      params: { username },
+    });
   }
 
   // Сброс пароля, шаг 1: отправить письмо со ссылкой (POST /api/auth/password-reset/)
