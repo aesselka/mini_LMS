@@ -16,10 +16,12 @@ import { ResetPassword } from './pages/reset-password/reset-password';
 import { Settings } from './pages/settings/settings';
 import { ProfileEdit } from './pages/profile-edit/profile-edit';
 import { Achievements } from './pages/achievements/achievements';
+import { Landing } from './pages/landing/landing';
 import { authGuard, guestGuard } from './services/auth.guard';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  // главная для гостей (вошедшего guestGuard отправит в профиль)
+  { path: '', pathMatch: 'full', component: Landing, canActivate: [guestGuard] },
 
   { path: 'login', component: Login, canActivate: [guestGuard] },
   { path: 'register', component: Register, canActivate: [guestGuard] },

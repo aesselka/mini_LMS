@@ -1,0 +1,246 @@
+<div class="land">
+  <!-- розовая линия полей, как в тетради -->
+  <span class="margin-line" aria-hidden="true"></span>
+
+  <!-- ================= Первый экран ================= -->
+  <section class="hero">
+    <div class="hero-text">
+      <span class="chip"><i></i>{{ t().badge }}</span>
+      <h1>
+        {{ t().title1 }} <span class="accent">{{ t().titleAccent }}</span>
+        <span class="wavy">{{ t().title2 }}</span>
+      </h1>
+      <p class="lead">{{ t().lead }}</p>
+
+      <div class="actions">
+        <button type="button" class="l-btn" (click)="scrollTo('quiz')">{{ t().pickCourse }}</button>
+        <button type="button" class="l-link" (click)="scrollTo('catalog')">{{ t().seePrograms }}</button>
+        <span class="free-note" aria-hidden="true">
+          <svg width="60" height="34" viewBox="0 0 80 46">
+            <path d="M76 40 C 56 42, 30 32, 14 10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M8 18 L14 8 L24 12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          {{ t().freeLesson }}
+        </span>
+      </div>
+    </div>
+
+    <div class="desk" aria-hidden="true">
+      <div class="todo">
+        <h4>{{ t().todoTitle }}</h4>
+        <ul>
+          @for (item of t().todo; track $index) {
+            <li [class.done]="todoDone()[$index]">
+              <button type="button" class="box" [class.on]="todoDone()[$index]" (click)="toggleTodo($index)" tabindex="-1">
+                @if (todoDone()[$index]) { ✓ }
+              </button>
+              <span>{{ item }}</span>
+            </li>
+          }
+        </ul>
+        <div class="bar"><i [style.width.%]="todoProgress()"></i></div>
+      </div>
+
+      <div class="polaroid">
+        <span class="tape"></span>
+        <div class="photo"><app-capy-scene [size]="140" /></div>
+        <span class="caption">{{ t().capiCaption }}</span>
+      </div>
+
+      <div class="stamp"><b>15</b>{{ t().weeks }}</div>
+
+      <div class="sticky pink">{{ t().stickySeats }}<small>{{ t().stickySeatsSub }}</small></div>
+      <div class="sticky yellow">{{ t().stickyStart }}<small>{{ t().stickyStartSub }}</small></div>
+    </div>
+  </section>
+
+  <!-- ================= Реальные задачи ================= -->
+  <section class="split">
+    <div>
+      <h2>{{ t().tasksTitle }}</h2>
+      <p class="sub">{{ t().tasksSub }}</p>
+    </div>
+    <div class="homework">
+      <div class="hw-head">
+        <b>{{ t().hwTitle }}</b>
+        <span>Databases</span>
+      </div>
+      <p class="hw-text">{{ t().hwText }}</p>
+      <div class="hw-review">
+        <div>
+          <span class="hw-comment">{{ t().hwComment }}</span>
+          <small>{{ t().hwCommentBy }}</small>
+        </div>
+        <span class="grade">
+          <svg viewBox="0 0 140 80" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M12 42 C 10 14, 120 6, 130 34 C 140 64, 30 78, 14 52 C 8 40, 40 22, 70 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          A-
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Каталог ================= -->
+  <section id="catalog">
+    <h2>{{ t().catalogTitle }}</h2>
+    <p class="sub">{{ t().catalogSub }}</p>
+
+    <div class="tabs" role="tablist">
+      @for (tb of tabs; track tb) {
+        <button
+          type="button"
+          role="tab"
+          class="tab {{ tb }}"
+          [class.on]="tab() === tb"
+          [attr.aria-selected]="tab() === tb"
+          (click)="tab.set(tb)"
+        >
+          {{ t().directions[tb] }}
+        </button>
+      }
+    </div>
+
+    <div class="shelf">
+      @if (loading()) {
+        <p class="empty">{{ t().loading }}</p>
+      } @else {
+        @for (c of visibleCourses(); track c.id) {
+          <article class="course">
+            <div class="course-top">
+              <span class="course-icon">
+                @switch (iconOf(c)) {
+                  @case ('db') {
+                    <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5" /><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13" /><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" /></svg>
+                  }
+                  @case ('web') {
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 8h18" /><path d="M10 12l-2 2 2 2M14 12l2 2-2 2" /></svg>
+                  }
+                  @case ('code') {
+                    <svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5" /><path d="M12 19h8" /></svg>
+                  }
+                  @case ('schema') {
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><path d="M10 6.5h4a3 3 0 0 1 3 3V14" /></svg>
+                  }
+                  @case ('math') {
+                    <svg viewBox="0 0 24 24"><path d="M18 5H7l6 7-6 7h11" /></svg>
+                  }
+                  @case ('lang') {
+                    <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg>
+                  }
+                  @case ('biz') {
+                    <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+                  }
+                  @default {
+                    <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5" /></svg>
+                  }
+                }
+              </span>
+              <span class="course-code">{{ c.code }}</span>
+            </div>
+            <h3>{{ c.title }}</h3>
+            <p class="course-meta">{{ t().credits(c.credits) }}, {{ teacherName(c.teacher) }}</p>
+            <p class="course-students">{{ t().students(c.students_count) }}</p>
+            <a class="enroll" routerLink="/register">{{ t().enroll }}</a>
+          </article>
+        } @empty {
+          <div class="empty">
+            <p>{{ t().emptyDirection }}</p>
+            <button type="button" class="l-link" (click)="tab.set('all')">{{ t().showAll }}</button>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- тест: 3 вопроса → подсказываем направление -->
+    <div class="quiz" id="quiz">
+      <app-capy-scene [size]="84" />
+      <div class="quiz-body">
+        <h3>{{ t().quizTitle }}</h3>
+        @if (!quizDone()) {
+          @if (quizStep() === 0) {
+            <p class="quiz-sub">{{ t().quizSub }}</p>
+          }
+          <p class="quiz-q">{{ t().quiz[quizStep()].q }}</p>
+          <div class="quiz-options">
+            @for (o of t().quiz[quizStep()].options; track o.text) {
+              <button type="button" (click)="answer(o.dir)"><span class="box"></span>{{ o.text }}</button>
+            }
+          </div>
+        } @else {
+          <p class="quiz-result">{{ t().quizResult(t().directions[quizResult()]) }}</p>
+          <div class="quiz-actions">
+            <button type="button" class="l-btn small" (click)="showQuizCourses()">{{ t().quizShow }}</button>
+            <button type="button" class="l-link" (click)="restartQuiz()">{{ t().quizAgain }}</button>
+          </div>
+        }
+      </div>
+      @if (!quizDone()) {
+        <span class="quiz-step">{{ t().quizStep(quizStep() + 1, t().quiz.length) }}</span>
+      }
+    </div>
+  </section>
+
+  <!-- ================= Чему вы научитесь ================= -->
+  <section>
+    <h2>{{ t().skillsTitle }}</h2>
+    <p class="sub">{{ t().skillsSub }}</p>
+
+    <div class="code-sheet">
+      <span class="sheet-note">{{ t().skillsNote }}</span>
+      @for (s of snippets; track $index) {
+        <div class="snippet">
+          <span class="tape"></span>
+          <div class="win">
+            <div class="win-bar"><i [style.background]="s.color"></i><i></i><i></i></div>
+            <pre>@for (line of s.lines; track $index) {@for (tok of line; track $index) {<span [class]="tok[0]">{{ tok[1] }}</span>}
+}</pre>
+          </div>
+          <div class="snippet-cap">
+            <b>{{ s.name || t().teamwork }}</b>
+            <small>{{ t().week }} {{ s.weeks }}</small>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ================= Как проходит обучение ================= -->
+  <section>
+    <h2>{{ t().stepsTitle }}</h2>
+    <div class="steps">
+      @for (s of t().steps; track $index) {
+        <div class="step">
+          <span class="step-n">{{ $index + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ================= Вопросы ================= -->
+  <section>
+    <h2>{{ t().faqTitle }}</h2>
+    <p class="sub">{{ t().faqSub }}</p>
+    <div class="faq">
+      @for (f of t().faq; track $index) {
+        <div class="note">
+          <span class="tape"></span>
+          <b>{{ f.q }}</b>
+          <p>{{ f.a }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ================= Финал ================= -->
+  <section class="final">
+    <div class="final-capy"><app-capy-scene [size]="140" /></div>
+    <h2>{{ t().finalTitle }}</h2>
+    <p>{{ t().finalSub }}</p>
+    <button type="button" class="l-btn" (click)="scrollTo('quiz')">{{ t().pickCourse }}</button>
+  </section>
+
+  <footer class="foot">© 2026 CapyClass</footer>
+</div>
