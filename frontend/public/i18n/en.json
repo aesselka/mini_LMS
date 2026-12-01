@@ -395,5 +395,13 @@
   "editProfile.err.emailTaken": "This email is already used by another account",
   "editProfile.err.emailFormat": "Enter a valid email, e.g. name@kbtu.kz",
   "editProfile.err.unknown": "Could not save. Try again.",
-  "settings.profileLinkHint": "Avatar, username and personal information"
+  "settings.profileLinkHint": "Avatar, username and personal information",
+
+  "avatar.teacherHint": "Pick the capybara of your subject, upload your photo or use your initial.",
+  "avatar.preset.apple": "Classic: apple",
+  "avatar.preset.board": "Math: chalkboard",
+  "avatar.preset.goggles": "Chemistry: goggles",
+  "avatar.preset.headphones": "Music: headphones",
+  "avatar.preset.beret": "Art: beret",
+  "avatar.preset.code": "Computer science: code"
 }

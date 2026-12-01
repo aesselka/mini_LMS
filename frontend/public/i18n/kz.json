@@ -395,5 +395,13 @@
   "editProfile.err.emailTaken": "Бұл email басқа аккаунтта қолданылады",
   "editProfile.err.emailFormat": "Дұрыс email енгізіңіз, мысалы name@kbtu.kz",
   "editProfile.err.unknown": "Сақтау мүмкін болмады. Қайталап көріңіз.",
-  "settings.profileLinkHint": "Аватар, лақап ат және жеке деректер"
+  "settings.profileLinkHint": "Аватар, лақап ат және жеке деректер",
+
+  "avatar.teacherHint": "Пәніңіздің капибарасын таңдаңыз, өз фотоңызды жүктеңіз немесе есіміңіздің әрпін қолданыңыз.",
+  "avatar.preset.apple": "Классика: алма",
+  "avatar.preset.board": "Математика: тақта",
+  "avatar.preset.goggles": "Химия: қорғаныс көзілдірігі",
+  "avatar.preset.headphones": "Музыка: құлаққап",
+  "avatar.preset.beret": "Өнер: берет",
+  "avatar.preset.code": "Информатика: код"
 }

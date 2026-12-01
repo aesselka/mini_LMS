@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
-import { Avatar, AvatarColor, PreferencesService } from '../../services/preferences.service';
+import { Avatar, AvatarColor, PreferencesService, TeacherTheme } from '../../services/preferences.service';
 
 // Голова пиксельной капибары для аватара (та же, что у питомца на сайте)
 const HEAD = [
@@ -36,7 +36,111 @@ interface Pixel {
   color: string;
 }
 
-export function headPixels(color: AvatarColor): Pixel[] {
+type Layer = { x: number; y: number; rows: string[]; colors: Record<string, string> };
+
+// Капибары-преподаватели по предметам: свой фон, рисунок за головой (scene) и предметы поверх (items).
+// Координаты — в клетках головы 18×14 (можно выходить за края: аватар с темой рисуется крупнее).
+const THEMES: Record<TeacherTheme, { bg: string; scene?: Layer[]; items?: Layer[] }> = {
+  // классика: яблоко на голове
+  apple: {
+    bg: '#fde8e1',
+    items: [
+      {
+        x: 6,
+        y: -5,
+        rows: ['...gG.', '..GG..', '.RRRR.', 'RRhRRR', 'RRRRRR', '.RRRR.'],
+        colors: { g: '#6b4423', G: '#4f9a3a', R: '#d93d3d', h: '#ff8a8a' },
+      },
+    ],
+  },
+  // математика: школьная доска и мел
+  board: {
+    bg: '#2f5d50',
+    scene: [
+      { x: 0, y: -4, rows: ['.W.', 'WWW', '.W.'], colors: { W: '#e8f1ea' } }, // +
+      { x: 15, y: -4, rows: ['WWW', '...', 'WWW'], colors: { W: '#e8f1ea' } }, // =
+      { x: -2, y: 8, rows: ['W.W', '.W.', 'W.W'], colors: { W: '#e8f1ea' } }, // x
+      { x: 18, y: 8, rows: ['WW', '.W', 'W.', 'WW'], colors: { W: '#e8f1ea' } }, // 2
+    ],
+  },
+  // химия: защитные очки на лбу
+  goggles: {
+    bg: '#dff3f7',
+    items: [
+      {
+        x: 1,
+        y: 2,
+        rows: ['.SSSSSSSSSSSSSS.', 'SLLLLSSSSSSLLLLS', 'SLlLLS....SLlLLS', '.SSSS......SSSS.'],
+        colors: { S: '#3c4a5c', L: '#bfe9ff', l: '#ffffff' },
+      },
+    ],
+  },
+  // музыка: наушники
+  headphones: {
+    bg: '#f3e8ff',
+    items: [
+      {
+        x: -1,
+        y: -4,
+        rows: [
+          '.....KKKKKKKKKK.....',
+          '...KKK........KKK...',
+          '..KK............KK..',
+          '.KK..............KK.',
+          '.K................K.',
+          '.K................K.',
+          '.K................K.',
+        ],
+        colors: { K: '#2b2f3a' },
+      },
+      { x: -3, y: 4, rows: ['.RR', 'RRR', 'RRR', 'RRR', '.RR'], colors: { R: '#e0493f' } },
+      { x: 18, y: 4, rows: ['RR.', 'RRR', 'RRR', 'RRR', 'RR.'], colors: { R: '#e0493f' } },
+    ],
+  },
+  // искусство: берет художника
+  beret: {
+    bg: '#fff3d6',
+    items: [
+      {
+        x: 0,
+        y: -3,
+        rows: ['.....BBBBBBB......', '...BBBBBBBBBBB....', '..BBBBBBBBBBBBB...', '...hhhhhhhhhhh....'],
+        colors: { B: '#b8324a', h: '#8e2338' },
+      },
+      { x: 8, y: -5, rows: ['.B', 'B.'], colors: { B: '#b8324a' } },
+    ],
+  },
+  // информатика: тёмный фон и код
+  code: {
+    bg: '#1e293b',
+    scene: [
+      { x: 0, y: -4, rows: ['.C', 'C.', '.C'], colors: { C: '#5eead4' } }, // <
+      { x: 15, y: -5, rows: ['.V', '.V', 'V.', 'V.'], colors: { V: '#a5b4fc' } }, // /
+      { x: 17, y: -4, rows: ['C.', '.C', 'C.'], colors: { C: '#5eead4' } }, // >
+      { x: -2, y: 9, rows: ['GGG', '...', 'GG.'], colors: { G: '#64748b' } },
+      { x: 18, y: 9, rows: ['GG.', '...', 'GGG'], colors: { G: '#64748b' } },
+    ],
+  },
+};
+
+function layerPixels(layers: Layer[] = []): Pixel[] {
+  const out: Pixel[] = [];
+  for (const layer of layers) {
+    layer.rows.forEach((row, dy) =>
+      [...row].forEach((ch, dx) => {
+        const fill = layer.colors[ch];
+        if (fill) out.push({ x: layer.x + dx, y: layer.y + dy, color: fill });
+      }),
+    );
+  }
+  return out;
+}
+
+export function themeBackground(theme: TeacherTheme): string {
+  return THEMES[theme].bg;
+}
+
+export function headPixels(color: AvatarColor, theme?: TeacherTheme): Pixel[] {
   const c = AVATAR_COLORS[color];
   const palette: Record<string, string> = {
     O: '#3b2416',
@@ -54,6 +158,10 @@ export function headPixels(color: AvatarColor): Pixel[] {
       if (fill) pixels.push({ x, y, color: fill });
     }),
   );
+  if (theme && THEMES[theme]) {
+    // фон-рисунок — под головой, предметы — поверх
+    return [...layerPixels(THEMES[theme].scene), ...pixels, ...layerPixels(THEMES[theme].items)];
+  }
   return pixels;
 }
 
@@ -69,7 +177,7 @@ export function headPixels(color: AvatarColor): Pixel[] {
       }
       @case ('preset') {
         <span class="av" [style.width.px]="size()" [style.height.px]="size()" [style.background]="presetBg()">
-          <svg viewBox="-1.5 -3 21 20" [attr.width]="size()" [attr.height]="size()" shape-rendering="crispEdges" aria-hidden="true">
+          <svg [attr.viewBox]="viewBox()" [attr.width]="size()" [attr.height]="size()" shape-rendering="crispEdges" aria-hidden="true">
             @for (p of presetPixels(); track $index) {
               <svg:rect [attr.x]="p.x" [attr.y]="p.y" width="1" height="1" [attr.fill]="p.color" />
             }
@@ -121,12 +229,25 @@ export class AvatarView {
 
   protected presetPixels = computed(() => {
     const a = this.current();
-    return a.kind === 'preset' ? headPixels(a.color) : [];
+    return a.kind === 'preset' ? headPixels(a.color, this.theme(a)) : [];
   });
+
+  // у аватара с темой рисунок крупнее (предметы выходят за голову)
+  protected viewBox = computed(() => {
+    const a = this.current();
+    return a.kind === 'preset' && this.theme(a) ? '-4 -7.5 26 26' : '-1.5 -3 21 20';
+  });
+
+  // тема преподавателя (неизвестную — например, из старой версии — игнорируем)
+  private theme(a: Avatar): TeacherTheme | undefined {
+    return a.kind === 'preset' && a.theme && a.theme in THEMES ? a.theme : undefined;
+  }
 
   protected presetBg = computed(() => {
     const a = this.current();
-    return a.kind === 'preset' ? AVATAR_COLORS[a.color].bg : '';
+    if (a.kind !== 'preset') return '';
+    const theme = this.theme(a);
+    return theme ? themeBackground(theme) : AVATAR_COLORS[a.color].bg;
   });
 
   protected letter = computed(() => {

@@ -4,9 +4,12 @@ import { AuthService } from './auth.service';
 // Цвета пиксельной капибары для аватара
 export type AvatarColor = 'brown' | 'golden' | 'gray' | 'pink' | 'mint' | 'blue';
 
+// Капибары-преподаватели по предметам
+export type TeacherTheme = 'apple' | 'board' | 'goggles' | 'headphones' | 'beret' | 'code';
+
 export type Avatar =
   | { kind: 'initials' } // буква имени в кружке (по умолчанию)
-  | { kind: 'preset'; color: AvatarColor } // пиксельная капибара выбранного цвета
+  | { kind: 'preset'; color: AvatarColor; theme?: TeacherTheme } // пиксельная капибара (у преподавателя — тема предмета)
   | { kind: 'photo'; dataUrl: string }; // своё фото (уменьшенное до 160×160)
 
 const PET_KEY = 'lms_pet';
