@@ -9,6 +9,7 @@
     <div class="profile-top">
       <app-avatar [size]="72" />
       <div class="profile-actions">
+        <a routerLink="/profile/edit" class="settings-link edit-link">✎ {{ 'editProfile.title' | t }}</a>
         <a routerLink="/settings" class="settings-link">⚙ {{ 'nav.settings' | t }}</a>
         <button type="button" class="logout-btn" (click)="logout()">{{ 'nav.logout' | t }}</button>
       </div>
@@ -27,29 +28,6 @@
       <dt>{{ 'fields.role' | t }}</dt>
       <dd><span class="badge">{{ 'roles.' + user.role | t }}</span></dd>
     </dl>
-
-     @if (!editing()) {
-      <button type="button" style="margin-top: 12px;" (click)="startEdit()">{{ 'profile.edit' | t }}</button>
-    } @else {
-      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
-        <label>{{ 'fields.firstName' | t }}
-          <input type="text" style="width: 100%;" [value]="firstName()" (input)="firstName.set($any($event.target).value)" />
-        </label>
-        <label>{{ 'fields.lastName' | t }}
-          <input type="text" style="width: 100%;" [value]="lastName()" (input)="lastName.set($any($event.target).value)" />
-        </label>
-        <label>{{ 'fields.email' | t }}
-          <input type="email" style="width: 100%;" [value]="email()" (input)="email.set($any($event.target).value)" />
-        </label>
-        @if (saveError()) {
-          <p class="error" role="alert">{{ saveError() }}</p>
-        }
-        <div style="display: flex; gap: 8px;">
-          <button type="button" [disabled]="saving()" (click)="save()">{{ 'profile.save' | t }}</button>
-          <button type="button" [disabled]="saving()" (click)="cancelEdit()">{{ 'profile.cancel' | t }}</button>
-        </div>
-      </div>
-    }
 
     <!-- Студенческий блок: симулятор, GPA, Кредиты, Транскрипт -->
     @if (user.role === 'student') {

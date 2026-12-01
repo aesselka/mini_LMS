@@ -10,39 +10,15 @@
     <p class="error" role="alert">{{ error() | t }}</p>
   }
 
-  <!-- ---------- Аватар ---------- -->
-  <h2>{{ 'settings.avatar' | t }}</h2>
-  <div class="avatar-block">
-    <app-avatar [size]="88" />
-
-    <div class="avatar-actions">
-      <p class="hint">{{ 'settings.avatarHint' | t }}</p>
-
-      <div class="presets" role="group" [attr.aria-label]="'settings.avatar' | t">
-        @for (c of colors; track c) {
-          <button
-            type="button"
-            class="preset"
-            [class.selected]="isSelected(c)"
-            [attr.aria-label]="'settings.color.' + c | t"
-            [title]="'settings.color.' + c | t"
-            (click)="choosePreset(c)"
-          >
-            <app-avatar [size]="44" [preview]="presetAvatar(c)" />
-          </button>
-        }
-      </div>
-
-      <div class="buttons">
-        <label class="btn-outline">
-          {{ 'settings.uploadPhoto' | t }}
-          <input type="file" accept="image/*" (change)="onPhotoSelected($event)" hidden />
-        </label>
-        <button type="button" class="btn-outline" (click)="useInitials()">{{ 'settings.useInitials' | t }}</button>
-      </div>
-      <p class="note">{{ 'settings.avatarNote' | t }}</p>
-    </div>
-  </div>
+  <!-- аватар, ник и личные данные — на странице «Редактировать профиль», здесь только ссылка -->
+  <a class="profile-link" routerLink="/profile/edit">
+    <app-avatar [size]="44" />
+    <span class="profile-link-text">
+      <strong>{{ 'editProfile.title' | t }}</strong>
+      <span>{{ 'settings.profileLinkHint' | t }}</span>
+    </span>
+    <span class="chev" aria-hidden="true">›</span>
+  </a>
 
   <!-- ---------- Тема ---------- -->
   <h2>{{ 'settings.appearance' | t }}</h2>
