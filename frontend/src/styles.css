@@ -316,6 +316,18 @@ select {
   color: var(--primary);
 }
 
+/* «Редактировать профиль» — главная кнопка профиля */
+.edit-link {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.edit-link:hover {
+  color: var(--on-primary);
+  filter: brightness(1.08);
+}
+
 .profile-actions {
   display: flex;
   flex-wrap: wrap;
