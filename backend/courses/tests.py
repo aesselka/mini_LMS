@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
+from django.core import mail
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -440,3 +441,160 @@ class WaitlistTest(TestCase):
         r = self.join(self.timur)
         self.assertEqual(r.status_code, 400)
         self.assertIn("CS101", str(r.json()))
+
+
+class CourseEmailTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.marat = User.objects.create_user("marat", password="x", role="teacher")
+        self.aliya = User.objects.create_user("aliya", email="aliya@test.kz", password="x", role="student")
+        self.timur = User.objects.create_user("timur", email="timur@test.kz", password="x", role="student")
+        self.web = make_course("CS102", self.marat, max_students=1)
+        # forget welcome emails from creating users
+        mail.outbox.clear()
+
+    def enroll(self, student):
+        self.client.force_authenticate(student)
+        return self.client.post("/api/enrollments/", {"course": self.web.id})
+
+    def test_email_after_enroll(self):
+        self.assertEqual(self.enroll(self.aliya).status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["aliya@test.kz"])
+        self.assertIn("CS102", mail.outbox[0].subject)
+        self.assertIn(f"/courses/{self.web.id}", mail.outbox[0].body)
+
+    def test_no_email_if_enroll_failed(self):
+        self.enroll(self.aliya)
+        mail.outbox.clear()
+        # course is full - 400, no email
+        self.assertEqual(self.enroll(self.timur).status_code, 400)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_email_with_waitlist_place(self):
+        self.enroll(self.aliya)
+        mail.outbox.clear()
+        self.client.force_authenticate(self.timur)
+        r = self.client.post("/api/waitlist/", {"course": self.web.id})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(mail.outbox[0].to, ["timur@test.kz"])
+        self.assertIn("place 1", mail.outbox[0].subject)
+
+    def test_email_when_promoted_from_waitlist(self):
+        enrollment_id = self.enroll(self.aliya).json()["id"]
+        self.client.force_authenticate(self.timur)
+        self.client.post("/api/waitlist/", {"course": self.web.id})
+        mail.outbox.clear()
+        # aliya leaves - timur gets the seat and an email
+        self.client.force_authenticate(self.aliya)
+        self.client.delete(f"/api/enrollments/{enrollment_id}/")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["timur@test.kz"])
+        self.assertIn("enrolled", mail.outbox[0].subject)
+
+    def test_no_email_address_no_error(self):
+        no_email = User.objects.create_user("daniyar", password="x", role="student")
+        self.assertEqual(self.enroll(no_email).status_code, 201)
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class WelcomeEmailTest(TestCase):
+    def register(self, email):
+        return APIClient().post("/api/auth/register/", {
+            "username": "assel", "email": email, "password": "StrongPass123!", "role": "student",
+        })
+
+    def test_welcome_email_after_register(self):
+        r = self.register("assel@gmail.com")
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["assel@gmail.com"])
+        self.assertIn("account is created", mail.outbox[0].subject)
+        self.assertIn("/login", mail.outbox[0].body)
+
+    def test_no_welcome_email_if_register_failed(self):
+        self.register("not-an-email")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_only_new_users_get_welcome_email(self):
+        user = User.objects.create_user("timur", email="timur@test.kz", password="x")
+        mail.outbox.clear()
+        # editing the profile is not a registration
+        user.first_name = "Timur"
+        user.save()
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class HtmlEmailTest(TestCase):
+    def setUp(self):
+        self.marat = User.objects.create_user("marat", password="x", role="teacher")
+        self.aliya = User.objects.create_user("aliya", email="aliya@test.kz", password="x", role="student")
+        mail.outbox.clear()
+
+    def enroll(self, course):
+        client = APIClient()
+        client.force_authenticate(self.aliya)
+        return client.post("/api/enrollments/", {"course": course.id})
+
+    def test_email_has_html_with_button(self):
+        course = make_course("CS102", self.marat)
+        self.enroll(course)
+        html, kind = mail.outbox[0].alternatives[0]
+        self.assertEqual(kind, "text/html")
+        self.assertIn("CapyClass", html)
+        self.assertIn("Open the course", html)
+        self.assertIn(f"/courses/{course.id}", html)
+
+    def test_course_title_is_escaped_in_html(self):
+        course = make_course("CS103", self.marat)
+        course.title = "<script>alert(1)</script>"
+        course.save()
+        self.enroll(course)
+        html = mail.outbox[0].alternatives[0][0]
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;", html)
+
+
+class CourseStudentFieldsTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.marat = User.objects.create_user("marat", password="x", role="teacher")
+        self.aliya = User.objects.create_user("aliya", password="x", role="student")
+        self.timur = User.objects.create_user("timur", password="x", role="student")
+        self.db = make_course("CS101", self.marat)
+        self.web = make_course("CS201", self.marat, max_students=1)
+        self.web.prerequisites.add(self.db)
+
+    def get_web(self, user):
+        self.client.force_authenticate(user)
+        return self.client.get(f"/api/courses/{self.web.id}/").json()
+
+    def test_missing_prerequisite_is_shown(self):
+        self.assertEqual(self.get_web(self.timur)["missing_prerequisites"], ["CS101"])
+
+    def test_passed_prerequisite_is_not_shown(self):
+        Enrollment.objects.create(student=self.timur, course=self.db, grade="B")
+        self.assertEqual(self.get_web(self.timur)["missing_prerequisites"], [])
+
+    def test_failed_prerequisite_is_still_shown(self):
+        Enrollment.objects.create(student=self.timur, course=self.db, grade="F")
+        self.assertEqual(self.get_web(self.timur)["missing_prerequisites"], ["CS101"])
+
+    def test_waitlist_position(self):
+        Enrollment.objects.create(student=self.aliya, course=self.web)
+        self.assertIsNone(self.get_web(self.timur)["my_waitlist_position"])
+        Enrollment.objects.create(student=self.timur, course=self.db, grade="A")
+        self.client.post("/api/waitlist/", {"course": self.web.id})
+        self.assertEqual(self.get_web(self.timur)["my_waitlist_position"], 1)
+
+    def test_teacher_gets_empty_fields(self):
+        data = self.get_web(self.marat)
+        self.assertEqual(data["missing_prerequisites"], [])
+        self.assertIsNone(data["my_waitlist_position"])
+
+    def test_fields_in_course_list(self):
+        self.client.force_authenticate(self.timur)
+        data = self.client.get("/api/courses/").json()
+        items = data["results"] if isinstance(data, dict) else data
+        web = next(c for c in items if c["code"] == "CS201")
+        self.assertEqual(web["missing_prerequisites"], ["CS101"])
