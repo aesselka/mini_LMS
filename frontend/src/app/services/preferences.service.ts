@@ -14,9 +14,11 @@ export type Avatar =
 
 const PET_KEY = 'lms_pet';
 const AVATARS_KEY = 'lms_avatars';
+const PET_CLICKS_KEY = 'lms_pet_clicks_by_user';
+const SEARCH_USED_KEY = 'lms_search_used_by_user';
 
 // Личные настройки пользователя: аватар и питомец-капибара.
-// Хранятся в браузере (localStorage): аватар — отдельно для каждого пользователя.
+// Хранятся в браузере (localStorage): аватар и счётчики достижений — отдельно для каждого пользователя.
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
   private auth = inject(AuthService);
@@ -29,20 +31,50 @@ export class PreferencesService {
     localStorage.setItem(PET_KEY, enabled ? 'on' : 'off');
   }
 
-  // ---------- счётчики для достижений ----------
-  readonly petClicks = signal(Number(localStorage.getItem('lms_pet_clicks') || 0)); // сколько раз гладили капибару
-  readonly searchUsed = signal(localStorage.getItem('lms_search_used') === '1'); // открывали ли поиск Ctrl+K
+  // ---------- счётчики для достижений (отдельно для каждого аккаунта) ----------
+  private petCounts = signal<Record<string, number>>(this.readMap(PET_CLICKS_KEY));
+  private searchFlags = signal<Record<string, boolean>>(this.readMap(SEARCH_USED_KEY));
+
+  // сколько раз текущий пользователь гладил капибару
+  readonly petClicks = computed(() => {
+    const id = this.userKey();
+    return id ? (this.petCounts()[id] ?? 0) : 0;
+  });
+
+  // открывал ли текущий пользователь поиск Ctrl+K
+  readonly searchUsed = computed(() => {
+    const id = this.userKey();
+    return id ? !!this.searchFlags()[id] : false;
+  });
 
   countPet(): void {
-    const next = this.petClicks() + 1;
-    this.petClicks.set(next);
-    localStorage.setItem('lms_pet_clicks', String(next));
+    const id = this.userKey();
+    if (!id) return; // гость — не считаем
+    const next = { ...this.petCounts(), [id]: (this.petCounts()[id] ?? 0) + 1 };
+    this.petCounts.set(next);
+    localStorage.setItem(PET_CLICKS_KEY, JSON.stringify(next));
   }
 
   markSearchUsed(): void {
-    if (this.searchUsed()) return;
-    this.searchUsed.set(true);
-    localStorage.setItem('lms_search_used', '1');
+    const id = this.userKey();
+    if (!id || this.searchUsed()) return;
+    const next = { ...this.searchFlags(), [id]: true };
+    this.searchFlags.set(next);
+    localStorage.setItem(SEARCH_USED_KEY, JSON.stringify(next));
+  }
+
+  private userKey(): string | null {
+    const user = this.auth.user();
+    return user ? String(user.id) : null;
+  }
+
+  private readMap<T>(key: string): Record<string, T> {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '{}');
+      return value && typeof value === 'object' ? value : {};
+    } catch {
+      return {};
+    }
   }
 
   // ---------- аватар ----------

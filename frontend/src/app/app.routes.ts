@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
 
 import { TeacherDashboard } from './pages/teacher-dashboard/teacher-dashboard';
-import { teacherGuard } from './services/role.guard';
+import { TeacherCoursePage } from './pages/teacher-course/teacher-course';
+import { notTeacherGuard, teacherGuard } from './services/role.guard';
 
 import { CourseList } from './catalog/course-list/course-list';
 import { CourseDetail } from './catalog/course-detail/course-detail';
@@ -31,9 +32,10 @@ export const routes: Routes = [
 
   { path: 'courses', component: CourseList, canActivate: [authGuard] },
   { path: 'courses/:id', component: CourseDetail, canActivate: [authGuard] },
-  { path: 'my-courses', component: MyCourses, canActivate: [authGuard] },
+  { path: 'my-courses', component: MyCourses, canActivate: [authGuard, notTeacherGuard] },
 
   { path: 'teacher', component: TeacherDashboard, canActivate: [authGuard, teacherGuard] },
+  { path: 'teacher/courses/:id', component: TeacherCoursePage, canActivate: [authGuard, teacherGuard] },
 
   { path: '**', redirectTo: '' },
 ];
