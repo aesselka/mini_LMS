@@ -15,8 +15,8 @@
 <app-command-palette />
 <app-toaster />
 
-<!-- Капи — капибара-помощник (чат), только для вошедших -->
-@if (auth.isLoggedIn()) {
+<!-- Капи — капибара-помощник (чат), только для студентов -->
+@if (auth.isLoggedIn() && auth.user()?.role === 'student') {
   <app-assistant />
 }
 

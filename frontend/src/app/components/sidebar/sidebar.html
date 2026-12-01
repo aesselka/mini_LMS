@@ -14,16 +14,16 @@
       <app-icon name="bookmark" />
       <span>{{ 'nav.my_courses' | t }}</span>
     </a>
-    @if (auth.user()?.role === 'student') {
-      <a routerLink="/achievements" routerLinkActive="active">
-        <app-icon name="trophy" />
-        <span>{{ 'nav.achievements' | t }}</span>
-      </a>
-    }
     @if (auth.user()?.role === 'teacher') {
       <a routerLink="/teacher" routerLinkActive="active">
         <app-icon name="briefcase" />
         <span>{{ 'nav.cabinet' | t }}</span>
+      </a>
+    }
+    @if (auth.user()?.role === 'student' || auth.user()?.role === 'teacher') {
+      <a routerLink="/achievements" routerLinkActive="active">
+        <app-icon name="trophy" />
+        <span>{{ 'nav.achievements' | t }}</span>
       </a>
     }
     <a routerLink="/profile" routerLinkActive="active">

@@ -1,0 +1,70 @@
+<div class="panel">
+  <div class="toolbar">
+    <input
+      class="search"
+      type="search"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      [placeholder]="'tc.searchStudent' | t"
+      [attr.aria-label]="'tc.searchStudent' | t"
+    />
+    <button type="button" (click)="exportCsv()" [disabled]="!students().length">{{ 'tc.exportCsv' | t }}</button>
+  </div>
+
+  @if (error()) {
+    <div class="alert" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="muted">{{ 'tc.loading' | t }}</p>
+  } @else if (!students().length) {
+    <p class="muted">{{ 'teacher.nobody' | t }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'tc.col.student' | t }}</th>
+            <th>{{ 'tc.col.enrolled' | t }}</th>
+            <th class="num">{{ 'tc.col.submitted' | t }}</th>
+            <th class="num">{{ 'tc.col.average' | t }}</th>
+            <th>{{ 'tc.col.grade' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.enrollment.id) {
+            <tr>
+              <td><strong>{{ r.enrollment.student }}</strong></td>
+              <td class="muted">{{ date(r.enrollment.enroll_date) }}</td>
+              <td class="num">{{ r.submitted }} / {{ assignmentCount() }}</td>
+              <td class="num">
+                @if (r.average !== null) {
+                  <span [class]="'avg ' + level(r.average)">{{ r.average }}%</span>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+              <td>
+                <select
+                  class="grade-select"
+                  [value]="r.enrollment.grade ?? ''"
+                  (change)="setGrade(r, $any($event.target).value)"
+                  [attr.aria-label]="('tc.col.grade' | t) + ' ' + r.enrollment.student"
+                >
+                  <option value="">—</option>
+                  @for (g of grades; track g) {
+                    <option [value]="g" [selected]="g === r.enrollment.grade">{{ g }}</option>
+                  }
+                </select>
+                @if (savedId() === r.enrollment.id) {
+                  <span class="ok">✓</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted foot">{{ 'tc.averageHint' | t }}</p>
+  }
+</div>
