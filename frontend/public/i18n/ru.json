@@ -395,5 +395,13 @@
   "editProfile.err.emailTaken": "Этот email уже используется другим аккаунтом",
   "editProfile.err.emailFormat": "Введите корректный email, например name@kbtu.kz",
   "editProfile.err.unknown": "Не удалось сохранить. Попробуйте ещё раз.",
-  "settings.profileLinkHint": "Аватар, ник и личные данные"
+  "settings.profileLinkHint": "Аватар, ник и личные данные",
+
+  "avatar.teacherHint": "Выберите капибару своего предмета, загрузите своё фото или используйте букву имени.",
+  "avatar.preset.apple": "Классика: яблоко",
+  "avatar.preset.board": "Математика: доска",
+  "avatar.preset.goggles": "Химия: защитные очки",
+  "avatar.preset.headphones": "Музыка: наушники",
+  "avatar.preset.beret": "Искусство: берет",
+  "avatar.preset.code": "Информатика: код"
 }

@@ -2,20 +2,20 @@
   <app-avatar [size]="88" />
 
   <div class="avatar-actions">
-    <p class="hint">{{ 'settings.avatarHint' | t }}</p>
+    <p class="hint">{{ (isTeacher() ? 'avatar.teacherHint' : 'settings.avatarHint') | t }}</p>
 
     <div class="presets" role="group" [attr.aria-label]="'settings.avatar' | t">
-      @for (c of colors; track c) {
+      @for (p of presets(); track p.id) {
         <button
           type="button"
           class="preset"
-          [class.selected]="isSelected(c)"
-          [attr.aria-pressed]="isSelected(c)"
-          [attr.aria-label]="'settings.color.' + c | t"
-          [title]="'settings.color.' + c | t"
-          (click)="choosePreset(c)"
+          [class.selected]="isSelected(p)"
+          [attr.aria-pressed]="isSelected(p)"
+          [attr.aria-label]="(isTeacher() ? 'avatar.preset.' + p.id : 'settings.color.' + p.id) | t"
+          [title]="(isTeacher() ? 'avatar.preset.' + p.id : 'settings.color.' + p.id) | t"
+          (click)="choose(p)"
         >
-          <app-avatar [size]="44" [preview]="presetAvatar(c)" />
+          <app-avatar [size]="44" [preview]="p.avatar" />
         </button>
       }
     </div>
