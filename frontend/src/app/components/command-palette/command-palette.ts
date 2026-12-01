@@ -78,7 +78,7 @@ export class CommandPalette {
       { group: 'pages', label: t('nav.profile'), icon: 'user', search: '', run: go('/profile') },
       { group: 'pages', label: t('nav.settings'), icon: 'settings', search: '', run: go('/settings') },
     ];
-    if (role === 'student') {
+    if (role === 'student' || role === 'teacher') {
       pages.push({ group: 'pages', label: t('nav.achievements'), icon: 'trophy', search: '', run: go('/achievements') });
     }
     if (role === 'teacher') {
@@ -103,13 +103,18 @@ export class CommandPalette {
       ['kz', 'Қазақша'],
     ];
     const actions: PaletteItem[] = [
-      {
-        group: 'actions',
-        label: t('capy.ask'),
-        icon: 'chat',
-        search: 'ai ии капи capy капибара помощник assistant көмекші chat чат',
-        run: () => this.assistant.openChat(),
-      },
+      // Капи — только для студентов
+      ...(role === 'student'
+        ? [
+            {
+              group: 'actions' as const,
+              label: t('capy.ask'),
+              icon: 'chat',
+              search: 'ai ии капи capy капибара помощник assistant көмекші chat чат',
+              run: () => this.assistant.openChat(),
+            },
+          ]
+        : []),
       {
         group: 'actions',
         label: t(this.theme.theme() === 'dark' ? 'theme.toLight' : 'theme.toDark'),

@@ -26,10 +26,12 @@ export class Achievements implements OnInit {
   // фраза капибары зависит от прогресса
   protected capyLine = computed(() => {
     const p = this.overall();
-    if (p === 100) return 'ach.capy.all';
-    if (p >= 50) return 'ach.capy.half';
-    if (p > 0) return 'ach.capy.start';
-    return 'ach.capy.zero';
+    // преподавателю капибара говорит на «вы»
+    const prefix = this.ach.isTeacher() ? 'ach.capyT.' : 'ach.capy.';
+    if (p === 100) return prefix + 'all';
+    if (p >= 50) return prefix + 'half';
+    if (p > 0) return prefix + 'start';
+    return prefix + 'zero';
   });
 
   ngOnInit(): void {

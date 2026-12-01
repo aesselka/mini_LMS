@@ -1,0 +1,60 @@
+<div class="panel">
+  <div class="toolbar">
+    <p class="muted lead">{{ 'tc.lessonsHint' | t }}</p>
+    @if (editing() === null) {
+      <button type="button" class="primary" (click)="startCreate()">+ {{ 'tc.newLesson' | t }}</button>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="alert" role="alert">{{ error() }}</div>
+  }
+
+  @if (editing() !== null) {
+    <form class="edit-form" (ngSubmit)="save()" #f="ngForm">
+      <h3>{{ (editing() === 0 ? 'tc.newLesson' : 'tc.editLesson') | t }}</h3>
+      <div class="form-grid">
+        <label>
+          {{ 'tc.field.order' | t }}
+          <input name="order" type="number" min="1" [(ngModel)]="draft.order" required />
+        </label>
+        <label class="wide">
+          {{ 'tc.field.title' | t }}
+          <input name="title" [(ngModel)]="draft.title" required maxlength="255" />
+        </label>
+        <label class="full">
+          {{ 'tc.field.content' | t }}
+          <textarea name="content" rows="6" [(ngModel)]="draft.content"></textarea>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="button" (click)="editing.set(null)">{{ 'tc.cancel' | t }}</button>
+        <button type="submit" class="primary" [disabled]="busy() || f.invalid">{{ 'teacher.save' | t }}</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="muted">{{ 'tc.loading' | t }}</p>
+  } @else {
+    <ol class="lessons">
+      @for (l of lessons(); track l.id) {
+        <li class="lesson">
+          <span class="lesson-no">{{ l.order }}</span>
+          <div class="lesson-text">
+            <strong>{{ l.title }}</strong>
+            @if (l.content) {
+              <p class="muted">{{ l.content }}</p>
+            }
+          </div>
+          <div class="item-actions">
+            <button type="button" class="plain" (click)="startEdit(l)">{{ 'tc.edit' | t }}</button>
+            <button type="button" class="plain danger" (click)="remove(l)">{{ 'teacher.delete' | t }}</button>
+          </div>
+        </li>
+      } @empty {
+        <p class="muted">{{ 'tc.noLessons' | t }}</p>
+      }
+    </ol>
+  }
+</div>
