@@ -189,6 +189,10 @@ else:
         },
     }
 
+# Настоящая почта настроена (Resend, Gmail/SMTP или Mailpit)?
+# Если да — «режим разработки» со ссылкой сброса на сайте не показываем.
+EMAIL_CONFIGURED = bool(RESEND_API_KEY or (GMAIL_USER and GMAIL_PASSWORD) or os.environ.get('MAILPIT') == '1')
+
 
 AUTH_USER_MODEL = 'accounts.User'
 
