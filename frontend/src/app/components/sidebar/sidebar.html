@@ -10,10 +10,13 @@
       <app-icon name="book" />
       <span>{{ 'nav.courses' | t }}</span>
     </a>
-    <a routerLink="/my-courses" routerLinkActive="active">
-      <app-icon name="bookmark" />
-      <span>{{ 'nav.my_courses' | t }}</span>
-    </a>
+    <!-- «Мои курсы» — у студента; у преподавателя вместо них «Кабинет» -->
+    @if (auth.user()?.role !== 'teacher') {
+      <a routerLink="/my-courses" routerLinkActive="active">
+        <app-icon name="bookmark" />
+        <span>{{ 'nav.my_courses' | t }}</span>
+      </a>
+    }
     @if (auth.user()?.role === 'teacher') {
       <a routerLink="/teacher" routerLinkActive="active">
         <app-icon name="briefcase" />

@@ -74,10 +74,12 @@ export class CommandPalette {
 
     const pages: PaletteItem[] = [
       { group: 'pages', label: t('nav.courses'), icon: 'book', search: '', run: go('/courses') },
-      { group: 'pages', label: t('nav.my_courses'), icon: 'bookmark', search: '', run: go('/my-courses') },
       { group: 'pages', label: t('nav.profile'), icon: 'user', search: '', run: go('/profile') },
       { group: 'pages', label: t('nav.settings'), icon: 'settings', search: '', run: go('/settings') },
     ];
+    if (role !== 'teacher') {
+      pages.splice(1, 0, { group: 'pages', label: t('nav.my_courses'), icon: 'bookmark', search: '', run: go('/my-courses') });
+    }
     if (role === 'student' || role === 'teacher') {
       pages.push({ group: 'pages', label: t('nav.achievements'), icon: 'trophy', search: '', run: go('/achievements') });
     }

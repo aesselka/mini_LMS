@@ -18,7 +18,7 @@
     [style.transform]="'translate(-50%, -50%) rotate(' + angle() + 'deg)'"
     [attr.aria-label]="'pet.label' | t"
     [title]="'pet.label' | t"
-    (click)="onClick()"
+    (click)="onClick($event)"
     (pointerdown)="onPointerDown($event)"
     (pointermove)="onPointerMove($event)"
     (pointerup)="onPointerUp($event)"
