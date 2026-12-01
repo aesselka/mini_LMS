@@ -6,6 +6,7 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from .emails import email_enrolled, email_waitlist_joined
 from .models import (GRADE_POINTS, Assignment, Course, Enrollment, Lesson, Notification, Submission,
                      Waitlist, promote_from_waitlist)
 from .permissions import (IsAdmin, IsAdminOrTeacherOrReadOnly, can_manage_course,
@@ -118,10 +119,11 @@ class EnrollmentViewSet(mixins.ListModelMixin,
 
     def perform_create(self, serializer):
         try:
-            serializer.save()
+            enrollment = serializer.save()
         except IntegrityError:
             # db unique constraint as a backup
             raise ValidationError("student is already enrolled in this course")
+        email_enrolled(enrollment)
 
     def perform_destroy(self, instance):
         # student can delete only own enrollment
@@ -361,9 +363,10 @@ class WaitlistViewSet(mixins.ListModelMixin,
 
     def perform_create(self, serializer):
         try:
-            serializer.save()
+            entry = serializer.save()
         except IntegrityError:
             raise ValidationError("you are already in the waitlist")
+        email_waitlist_joined(entry)
 
     def perform_destroy(self, instance):
         if not (is_admin(self.request.user) or instance.student == self.request.user):

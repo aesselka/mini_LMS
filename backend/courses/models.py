@@ -5,6 +5,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.utils import timezone
 
+from .emails import email_promoted
+
 
 class Course(models.Model):
     title = models.CharField(max_length=255, verbose_name="Название курса")
@@ -176,6 +178,9 @@ def promote_from_waitlist(course):
                 message=f"Место освободилось: вы записаны на курс {course.code} из листа ожидания.",
             )
             promoted.append(first.student)
+    # send emails after the enrollments are saved
+    for student in promoted:
+        email_promoted(student, course)
     return promoted
 
 

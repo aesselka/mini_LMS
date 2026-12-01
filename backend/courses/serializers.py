@@ -31,15 +31,40 @@ class CourseSerializer(serializers.ModelSerializer):
     )
     prerequisite_codes = serializers.SerializerMethodField()
     waitlist_count = serializers.SerializerMethodField()
+    # for the student who is logged in (teacher/admin get [] and null)
+    missing_prerequisites = serializers.SerializerMethodField()
+    my_waitlist_position = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
         fields = ["id", "code", "title", "description", "credits", "max_students",
                   "seats_left", "waitlist_count", "prerequisites", "prerequisite_codes",
+                  "missing_prerequisites", "my_waitlist_position",
                   "teacher", "teacher_id", "students_count", "created_at"]
 
     def get_prerequisite_codes(self, course):
         return [c.code for c in course.prerequisites.all()]
+
+    def current_student(self):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated and request.user.role == "student":
+            return request.user
+        return None
+
+    def get_missing_prerequisites(self, course):
+        # course codes the student still has to pass
+        student = self.current_student()
+        if student is None:
+            return []
+        return [c.code for c in course.prerequisites.all() if not has_passed(student, c)]
+
+    def get_my_waitlist_position(self, course):
+        # place in the queue or null if the student is not in it
+        student = self.current_student()
+        if student is None:
+            return None
+        entry = course.waitlist.filter(student=student).first()
+        return entry.position if entry else None
 
     def get_waitlist_count(self, course):
         return course.waitlist.count()
