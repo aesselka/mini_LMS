@@ -87,6 +87,7 @@ class PasswordResetRequestView(APIView):
             return Response({"email": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
 
         dev_link = None
+        all_sent = True
         for user in User.objects.filter(email__iexact=email, is_active=True):
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
@@ -119,11 +120,14 @@ class PasswordResetRequestView(APIView):
             except Exception as exc:
                 # Ошибку видно в терминале runserver (неверный пароль, Mailpit не запущен...)
                 print(f"[password reset] email was not sent: {exc}")
+                all_sent = False
 
         data = {"detail": "If an account with this email exists, a reset link has been sent."}
-        # Только в режиме разработки (DEBUG=True): отдаём ссылку фронтенду,
-        # чтобы проверять сброс без почты. В продакшене (DEBUG=False) её нет.
-        if settings.DEBUG and dev_link:
+        # Ссылку прямо на сайте показываем только в режиме разработки (DEBUG=True)
+        # и только если настоящей почты нет или письмо не ушло.
+        # С настроенной почтой (Resend / Gmail) всё выглядит как на настоящем сайте.
+        email_works = getattr(settings, "EMAIL_CONFIGURED", False) and all_sent
+        if settings.DEBUG and dev_link and not email_works:
             data["dev_reset_link"] = dev_link
         return Response(data)
 
