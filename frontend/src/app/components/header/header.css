@@ -186,7 +186,7 @@ kbd {
     padding: 0 8px;
   }
 
-  .brand span {
+  .brand app-wordmark {
     display: none;
   }
 
