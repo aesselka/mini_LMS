@@ -1,7 +1,7 @@
 <aside class="sidebar" [class.open]="layout.menuOpen()" [attr.aria-label]="'nav.menu' | t">
   <a class="brand" routerLink="/courses" (click)="layout.closeMenu()">
-    <app-avatar [size]="36" [preview]="logo" />
-    <span>CapyClass</span>
+    <app-logo [size]="44" />
+    <app-wordmark />
   </a>
 
   <!-- клик по любой ссылке закрывает меню на телефоне -->
