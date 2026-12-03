@@ -52,3 +52,21 @@ Each team member describes their own AI use below (student ID only, no names).
 **What I did not use AI for:** choosing which features to build for my part, deciding to change only files in `backend/courses/`, manual testing in the browser and with my own Gmail, and making commits and pull requests.
 
 **Honest note:** the AI sometimes suggested changing files that belong to other team members (for example the registration view). I did not accept these changes and kept my work inside `backend/courses/`. Emails are still sent during the request, which can make enrollment slower; this is in our plan to fix.
+
+---
+
+## Student 24B031922 (GitHub: queekoo)
+
+**AI tool used:** Claude (Anthropic), chat interface.
+
+| Task | What the AI gave me | What I checked or changed |
+|---|---|---|
+| Login, registration, password reset, EN/RU/KZ translations (`frontend/src/app/pages/`, `public/i18n/`) | First versions of the pages and the translation keys | Checked every page in the three languages in the browser |
+| Password reset emails (`backend/config/resend_backend.py`, `settings.py`) | An email backend for Resend | Sent a real reset email to myself. The API key is only in an environment variable, not in the code |
+| Teacher cabinet, profile editing, Capy assistant (`pages/teacher-*`, `pages/profile-edit/`, `components/assistant/`) | Angular components and styles | Tested as a student and as a teacher in the browser, light and dark theme |
+| Landing page and logo (`pages/landing/`, `components/logo/`) | Several design mockups, then the code for the one I chose | I chose the design and asked for changes many times. Checked the page in the browser |
+| Git help (branches, merge conflicts) | Commands | Ran them myself and checked `git status` before every commit |
+
+**What I did not use AI for:** choosing the design and features, testing in the browser, and making pull requests.
+
+**Honest note:** sometimes the AI code had style conflicts with our global CSS or broke an existing route. I found these by testing the pages and fixed them.
