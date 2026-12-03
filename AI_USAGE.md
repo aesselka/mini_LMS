@@ -35,3 +35,20 @@ Each team member describes their own AI use below (student ID only, no names).
 **What I did not use AI for:** choosing which security vulnerabilities to address for our endpoints, selecting the throttle thresholds, manual Postman testing, and verifying the final pull requests.
 
 **Honest note:** AI explanations sometimes used generic URL paths or extra config snippets that did not match our repository layout. I checked every file path against our codebase, ran the test suite locally, and reviewed `git diff` before pushing any commits.
+
+## Student 24B031710 (GitHub: aesselka)
+
+**AI tool used:** Claude Code (Anthropic) in the Claude desktop app, working with my local copy of the repository.
+
+| Task | What the AI gave me | What I checked or changed |
+|---|---|---|
+| Courses and enrollments API, grades, transcript, seat limit (`backend/courses/views.py`, `serializers.py`, `models.py`; PR #1, #6, #11, #14) | First versions of the viewsets, serializers and the search filter, based on our models | Read every line and asked for simpler code where it was too complex. Ran the tests and checked each endpoint as student, teacher and admin. Checked that a student cannot enroll twice and cannot see other students' data |
+| Course prerequisites and waitlist with auto-enroll (`models.py`, `serializers.py`, `views.py`, migrations `0006`, `0007`; PR #23) | The `Waitlist` model, `promote_from_waitlist()`, the prerequisite check and a merge migration for the migration conflict | Checked that `python manage.py migrate` works on a clean database for the whole team. Tested in the browser: enrolling in CS201 without passing CS101 gives an error, a full course puts the student in the queue, and when a seat is free the first student is enrolled and gets a notification |
+| Emails for registration, enrollment and waitlist (`backend/courses/emails.py`, `signals.py`; PR #28) | A helper for sending emails, HTML email template, a Django signal for the welcome email | The first idea was to change the registration view, but that file belongs to a teammate, so I chose a signal inside my own app. Tested with my real Gmail account. Checked that an email error does not break enrollment and that HTML in a course title is escaped |
+| Course API fields `missing_prerequisites` and `my_waitlist_position` (`serializers.py`) | The two serializer fields | Made sure they use the same `has_passed()` check as enrollment, so the page and the API always agree. Checked teacher / admin get `[]` and `null` |
+| Tests (`backend/courses/tests.py`) | Test cases, including email tests with `mail.outbox` | Ran `python manage.py test` after every change (78 tests, OK). Checked that tests also cover the failing cases (full course, missing prerequisite, no email when enrollment fails) |
+| Diagrams in `docs/` (use-case, ER, architecture) | Drawings based on our models | Compared every table, primary key and foreign key in the ER diagram with `models.py` |
+
+**What I did not use AI for:** choosing which features to build for my part, deciding to change only files in `backend/courses/`, manual testing in the browser and with my own Gmail, and making commits and pull requests.
+
+**Honest note:** the AI sometimes suggested changing files that belong to other team members (for example the registration view). I did not accept these changes and kept my work inside `backend/courses/`. Emails are still sent during the request, which can make enrollment slower; this is in our plan to fix.
