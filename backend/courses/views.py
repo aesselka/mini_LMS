@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -372,3 +372,93 @@ class WaitlistViewSet(mixins.ListModelMixin,
         if not (is_admin(self.request.user) or instance.student == self.request.user):
             raise PermissionDenied("you can't remove this waitlist entry")
         instance.delete()
+
+
+# GET /api/teacher/courses/ - курсы учителя: студенты, баллы, оценки (admin видит все курсы)
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def teacher_courses(request):
+    user = request.user
+    if not (is_teacher(user) or is_admin(user)):
+        raise PermissionDenied("only teachers can see this")
+
+    courses = (Course.objects.select_related("teacher")
+               .prefetch_related("enrollments__student"))
+    if not is_admin(user):
+        courses = courses.filter(teacher=user)
+
+    result = []
+    for course in courses:
+        students = []
+        for e in course.enrollments.all():
+       
+            total = e.midterm_score * course.midterm_weight + e.final_score * course.final_weight
+            students.append({
+                "enrollment_id": e.id,
+                "student_id": e.student_id,
+                "name": e.student.get_full_name() or e.student.username,
+                "midterm_score": float(e.midterm_score),
+                "final_score": float(e.final_score),
+                "total_score": round(float(total), 1),
+                "grade": e.grade,
+            })
+        students.sort(key=lambda s: s["name"].lower())
+        average = (round(sum(s["total_score"] for s in students) / len(students), 1)
+                   if students else None)
+        result.append({
+            "id": course.id,
+            "code": course.code,
+            "title": course.title,
+            "credits": course.credits,
+            "max_students": course.max_students,
+            "students_count": len(students),
+            "average_total": average,
+            "students": students,
+        })
+    return Response(result)
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def my_assignments(request):
+    user = request.user
+    as_student = not (is_admin(user) or is_teacher(user))
+
+    if is_admin(user):
+        assignments = Assignment.objects.all()
+    elif is_teacher(user):
+        assignments = Assignment.objects.filter(course__teacher=user)
+    else:
+        assignments = Assignment.objects.filter(course__enrollments__student=user)
+
+    assignments = (assignments.select_related("course")
+                   .annotate(submissions_count=Count("submissions"))
+                   .order_by(F("due_date").asc(nulls_last=True), "id"))
+
+    own = {}
+    if as_student:
+        own = {s.assignment_id: s for s in Submission.objects.filter(student=user)}
+
+    items = []
+    for a in assignments:
+        sub = own.get(a.id)
+        if not as_student:
+            status = None
+        elif sub is None:
+            status = "pending"
+        elif sub.score is None:
+            status = "submitted"
+        else:
+            status = "graded"
+        items.append({
+            "id": a.id,
+            "title": a.title,
+            "course_id": a.course_id,
+            "course_code": a.course.code,
+            "due_date": a.due_date.isoformat() if a.due_date else None,
+            "max_score": a.max_score,
+            "status": status,
+            "score": sub.score if sub else None,
+            "submissions_count": None if as_student else a.submissions_count,
+        })
+    return Response(items)

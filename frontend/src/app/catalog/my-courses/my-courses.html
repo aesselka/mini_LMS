@@ -12,9 +12,75 @@
     </div>
   } @else if (error()) {
     <div class="state err" role="alert">{{ error() | t }}</div>
+
+  } @else if (session.isTeacher()) {
+    <!-- ===== TEACHER: my courses, students, grades ===== -->
+    @if (teacherCourses().length === 0) {
+      <div class="state">{{ 'teacherCourses.empty' | t }}</div>
+    } @else {
+      <p class="count" aria-live="polite">{{ 'teacherCourses.count' | t: { n: teacherCourses().length } }}</p>
+      <ul class="list">
+        @for (c of teacherCourses(); track c.id) {
+          <li class="row teacher-row">
+            <div class="info">
+              <span class="code">{{ c.code }}</span>
+              <a class="title" [routerLink]="['/courses', c.id]">{{ c.title }}</a>
+              <p class="meta">
+                {{ 'catalog.credits' | t: { n: c.credits } }} &middot;
+                {{ 'teacherCourses.students' | t: { n: c.students_count, max: c.max_students } }}
+                @if (c.average_total !== null) { &middot; {{ 'teacherCourses.avg' | t: { n: c.average_total } }} }
+              </p>
+            </div>
+            <div class="side">
+              <button type="button" class="plain" [attr.aria-expanded]="openId() === c.id" (click)="toggleCourse(c.id)">
+                {{ (openId() === c.id ? 'teacherCourses.hide' : 'teacherCourses.show') | t }}
+              </button>
+            </div>
+
+            @if (openId() === c.id) {
+              @if (c.students.length === 0) {
+                <p class="meta students">{{ 'teacherCourses.noStudents' | t }}</p>
+              } @else {
+                <div class="students">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{{ 'teacherCourses.colStudent' | t }}</th>
+                        <th>Midterm</th>
+                        <th>Final</th>
+                        <th>{{ 'teacherCourses.colTotal' | t }}</th>
+                        <th>{{ 'teacherCourses.colGrade' | t }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (s of c.students; track s.enrollment_id) {
+                        <tr>
+                          <td>{{ s.name }}</td>
+                          <td>{{ s.midterm_score }}</td>
+                          <td>{{ s.final_score }}</td>
+                          <td>{{ s.total_score }}</td>
+                          <td>{{ s.grade || '—' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (assignments().length) {
+      <app-deadline-calendar [items]="assignments()" />
+    }
+
   } @else if (rows().length === 0) {
     <div class="state">{{ 'myCourses.empty' | t }} <a routerLink="/courses">{{ 'myCourses.browse' | t }}</a></div>
+
   } @else {
+    <!-- ===== STUDENT ===== -->
     <p class="count" aria-live="polite">{{ 'catalog.count' | t: { n: rows().length } }}</p>
     @if (rowError()) { <p class="err" role="alert">{{ rowError() | t }}</p> }
     <ul class="list">
@@ -44,9 +110,39 @@
       }
     </ul>
 
+<<<<<<< HEAD
+    @if (assignments().length) {
+      <h2 class="sec">{{ 'homework.title' | t }}</h2>
+      <ul class="list">
+        @for (a of assignments(); track a.id) {
+          <li class="row">
+            <div class="info">
+              <span class="code">{{ a.course_code }}</span>
+              <span class="title">{{ a.title }}</span>
+              <p class="meta">
+                @if (a.due_date) { {{ 'homework.due' | t: { date: a.due_date } }} } @else { {{ 'homework.noDue' | t }} }
+              </p>
+            </div>
+            <div class="side">
+              @if (a.status === 'graded') {
+                <span class="grade" [title]="'homework.score' | t">{{ a.score }} / {{ a.max_score }}</span>
+              } @else if (a.status) {
+                <span class="meta">{{ ('homework.' + a.status) | t }}</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      <app-deadline-calendar [items]="assignments()" />
+    }
+
+    <app-grade-simulator />
+=======
     <!-- симулятор оценок — только для студентов -->
     @if (session.isStudent()) {
       <app-grade-simulator />
     }
+>>>>>>> origin/main
   }
 </section>

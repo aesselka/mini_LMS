@@ -29,4 +29,7 @@ export class Session {
   isStudent(): boolean {
     return this.user()?.role === 'student';
   }
+  isTeacher(): boolean {
+    return this.user()?.role === 'teacher';
+  }
 }

@@ -30,9 +30,7 @@ export function teacherName(t: Teacher): string {
   return full || t.username;
 }
 
-// DRF sends errors as {"non_field_errors": [...]}, ["..."], {"detail": "..."} or {"field": [...]}
-// Returns either a translation key (errors.network, fallback) or the server's own message.
-// In templates show it through the pipe: {{ error() | t }} — keys are translated, server text stays as is.
+
 export function errorText(err: any, fallback = 'errors.unknown'): string {
   const body = err?.error;
   if (err?.status === 0) return 'errors.network';
@@ -46,4 +44,37 @@ export function errorText(err: any, fallback = 'errors.unknown'): string {
     if (typeof first === 'string') return first;
   }
   return fallback;
+}
+
+export interface TeacherStudent {
+  enrollment_id: number;
+  student_id: number;
+  name: string;
+  midterm_score: number;
+  final_score: number;
+  total_score: number;
+  grade: string | null;
+}
+
+export interface TeacherCourse {
+  id: number;
+  code: string;
+  title: string;
+  credits: number;
+  max_students: number;
+  students_count: number;
+  average_total: number | null;
+  students: TeacherStudent[];
+}
+
+export interface AssignmentItem {
+  id: number;
+  title: string;
+  course_id: number;
+  course_code: string;
+  due_date: string | null;      
+  max_score: number;
+  status: 'pending' | 'submitted' | 'graded' | null; 
+  score: number | null;
+  submissions_count: number | null;  
 }
