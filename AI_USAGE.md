@@ -17,3 +17,21 @@ Each team member describes their own AI use below (student ID only, no names).
 **What I did not use AI for:** deciding what features to build (my own list: teacher view of courses, homework with points, deadline calendar, filters), testing, and writing commit messages.
 
 **Honest note:** the AI sometimes gave wrong details about our project (for example the folder name `courses` instead of `catalog`, and a translation script that overwrote existing files). I found these by running the code and reading `git diff`, not by trusting the answer.
+
+---
+
+## Student 24B031625 (GitHub: almasayana)
+
+**AI tool used:** Google Gemini
+
+| Task | What the AI gave me | What I checked or changed |
+|---|---|---|
+| Role protection & server-side token invalidation (`backend/accounts/serializers.py`, `views.py`, `urls.py`) | Explanation of privilege escalation and token lifecycle, plus examples of `read_only_fields = ('role',)` in `RegisterSerializer` and `auth_token.delete()` in `LogoutView` | Verified in Postman that passing `"role": "admin"` during registration still creates a `"student"` account, and that calling any protected endpoint with a deleted token after `POST /api/auth/logout/` immediately returns `401 Unauthorized` |
+| RBAC permission for the What-if grade simulator (`backend/accounts/permissions.py`, `courses/views.py`) | Template for the custom `IsStudent` permission class and clarification on `401` vs `403` status codes | Bound the `my-standing` query strictly to `request.user` (preventing IDOR) and tested in Postman that `teacher` and `admin` tokens receive `403 Forbidden` |
+| API rate limiting / throttling (`backend/config/settings.py`, `accounts/views.py`) | `ScopedRateThrottle` configuration example from DRF and explanation of how in-memory cache windows work | Selected and adjusted specific rate limits (`5/min` for `login`, `3/min` for `register` and `password_reset`) to balance student UX and brute-force/spam protection; manually tested in Postman that the 6th login request within a minute returns `429 Too Many Requests` |
+| Security unit tests (`backend/accounts/tests.py`) | Initial `APITestCase` structure for testing rate-limit responses | Adapted the test cases to our project's URLs and custom `User` model, ran `python manage.py test accounts`, and verified all tests pass (`OK`) |
+
+
+**What I did not use AI for:** choosing which security vulnerabilities to address for our endpoints, selecting the throttle thresholds, manual Postman testing, and verifying the final pull requests.
+
+**Honest note:** AI explanations sometimes used generic URL paths or extra config snippets that did not match our repository layout. I checked every file path against our codebase, ran the test suite locally, and reviewed `git diff` before pushing any commits.
