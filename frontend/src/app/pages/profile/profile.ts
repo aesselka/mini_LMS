@@ -60,49 +60,6 @@ export class Profile implements OnInit {
   // Данные для админа (статистика системы)
   adminStats = signal<AdminStats | null>(null);
 
-  // Редактирование профиля
-  editing = signal(false);
-  saving = signal(false);
-  saveError = signal('');
-  firstName = signal('');
-  lastName = signal('');
-  email = signal('');
-
-  startEdit(): void {
-    const u = this.auth.user();
-    if (!u) return;
-    this.firstName.set(u.first_name || '');
-    this.lastName.set(u.last_name || '');
-    this.email.set(u.email || '');
-    this.saveError.set('');
-    this.editing.set(true);
-  }
-
-  cancelEdit(): void {
-    this.editing.set(false);
-  }
-
-  save(): void {
-    this.saving.set(true);
-    this.auth
-      .updateProfile({
-        first_name: this.firstName(),
-        last_name: this.lastName(),
-        email: this.email(),
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.editing.set(false);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.saving.set(false);
-          const e = err.error;
-          this.saveError.set(e?.email?.[0] || e?.detail || 'Could not save changes.');
-        },
-      });
-  }
-
   ngOnInit(): void {
     this.auth.loadProfile().subscribe({
       next: (user) => {

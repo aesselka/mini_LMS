@@ -9,14 +9,8 @@ import { I18nService } from './i18n.service';
 import { PreferencesService } from './preferences.service';
 import { ToastService } from './toast.service';
 
-// Данные студента, из которых считаются достижения
-interface Stats {
-  courses: number; // на сколько курсов записан
-  graded: number; // по скольким курсам уже есть оценка
-  submissions: number; // сколько заданий сдано
-  credits: number; // сумма кредитов
-  gpa: number; // 0, пока нет оценок
-}
+// Цифры, из которых считаются достижения (у студента и преподавателя — свои)
+type Stats = Record<string, number>;
 
 interface AchievementDef {
   id: string;
@@ -38,22 +32,42 @@ export interface Achievement {
   percent: number; // 0–100 для полоски прогресса
 }
 
-const DEFS: AchievementDef[] = [
-  { id: 'firstCourse', icon: '🌱', target: 1, value: (s) => s.courses },
-  { id: 'fullLoad', icon: '📚', target: 4, value: (s) => s.courses },
-  { id: 'firstSubmission', icon: '✍️', target: 1, value: (s) => s.submissions },
-  { id: 'hardWorker', icon: '💪', target: 5, value: (s) => s.submissions },
-  { id: 'firstGrade', icon: '⭐', target: 1, value: (s) => s.graded },
-  { id: 'credits15', icon: '🎯', target: 15, value: (s) => s.credits },
-  { id: 'goodStudent', icon: '🎓', target: 3, decimals: 2, value: (s) => s.gpa },
-  { id: 'honor', icon: '🏆', target: 3.67, decimals: 2, value: (s) => s.gpa },
+// общие «весёлые» достижения — считаются в браузере
+const FUN_DEFS: AchievementDef[] = [
   { id: 'explorer', icon: '🧭', target: 1, value: (_s, l) => (l.searchUsed ? 1 : 0) },
   { id: 'capyFriend', icon: '🤎', target: 10, value: (_s, l) => l.petClicks },
 ];
 
+const STUDENT_DEFS: AchievementDef[] = [
+  { id: 'firstCourse', icon: '🌱', target: 1, value: (s) => s['courses'] },
+  { id: 'fullLoad', icon: '📚', target: 4, value: (s) => s['courses'] },
+  { id: 'firstSubmission', icon: '✍️', target: 1, value: (s) => s['submissions'] },
+  { id: 'hardWorker', icon: '💪', target: 5, value: (s) => s['submissions'] },
+  { id: 'firstGrade', icon: '⭐', target: 1, value: (s) => s['graded'] },
+  { id: 'credits15', icon: '🎯', target: 15, value: (s) => s['credits'] },
+  { id: 'goodStudent', icon: '🎓', target: 3, decimals: 2, value: (s) => s['gpa'] },
+  { id: 'honor', icon: '🏆', target: 3.67, decimals: 2, value: (s) => s['gpa'] },
+  ...FUN_DEFS,
+];
+
+// у преподавателя свои достижения: курсы, уроки, проверка работ
+const TEACHER_DEFS: AchievementDef[] = [
+  { id: 'tFirstCourse', icon: '🌱', target: 1, value: (s) => s['courses'] },
+  { id: 'tFaculty', icon: '🏫', target: 3, value: (s) => s['courses'] },
+  { id: 'tFirstLesson', icon: '📖', target: 1, value: (s) => s['lessons'] },
+  { id: 'tProgram', icon: '🗂️', target: 10, value: (s) => s['lessons'] },
+  { id: 'tFirstAssignment', icon: '📝', target: 1, value: (s) => s['assignments'] },
+  { id: 'tFirstCheck', icon: '✅', target: 1, value: (s) => s['checked'] },
+  { id: 'tChecker', icon: '⚡', target: 20, value: (s) => s['checked'] },
+  { id: 'tFinalGrades', icon: '🎓', target: 5, value: (s) => s['finalGrades'] },
+  { id: 'tPopular', icon: '👥', target: 20, value: (s) => s['students'] },
+  { id: 'tFullHouse', icon: '🏟️', target: 1, value: (s) => s['fullCourses'] },
+  ...FUN_DEFS,
+];
+
 const REFRESH_EVERY_MS = 20_000;
 
-// Достижения студента. Считаются из записей, транскрипта и сданных заданий + пара «весёлых» локальных.
+// Достижения студента и преподавателя. Считаются из данных API + пара «весёлых» локальных.
 // Когда открывается новое — капибара поздравляет всплывающим уведомлением.
 @Injectable({ providedIn: 'root' })
 export class AchievementsService {
@@ -68,11 +82,13 @@ export class AchievementsService {
   readonly loading = signal(false);
   private lastRefresh = 0;
 
+  readonly isTeacher = computed(() => this.auth.user()?.role === 'teacher');
+
   readonly achievements = computed<Achievement[]>(() => {
-    const s = this.stats() ?? { courses: 0, graded: 0, submissions: 0, credits: 0, gpa: 0 };
+    const s = this.stats() ?? {};
     const local = { petClicks: this.prefs.petClicks(), searchUsed: this.prefs.searchUsed() };
-    return DEFS.map((d) => {
-      const value = d.value(s, local);
+    return (this.isTeacher() ? TEACHER_DEFS : STUDENT_DEFS).map((d) => {
+      const value = d.value(s, local) || 0;
       return {
         id: d.id,
         icon: d.icon,
@@ -94,7 +110,7 @@ export class AchievementsService {
     effect(() => {
       const list = this.achievements();
       const user = this.auth.user();
-      if (!user || user.role !== 'student' || !this.stats()) return;
+      if (!user || (user.role !== 'student' && user.role !== 'teacher') || !this.stats()) return;
       untracked(() => this.celebrateNew(list, user.id));
     });
   }
@@ -102,11 +118,15 @@ export class AchievementsService {
   // загрузить данные с сервера (не чаще раза в 20 секунд, если не force)
   refresh(force = false): void {
     const user = this.auth.user();
-    if (!user || user.role !== 'student') return;
+    if (!user || (user.role !== 'student' && user.role !== 'teacher')) return;
     if (!force && Date.now() - this.lastRefresh < REFRESH_EVERY_MS) return;
     this.lastRefresh = Date.now();
     this.loading.set(true);
+    if (user.role === 'teacher') this.refreshTeacher(user.id);
+    else this.refreshStudent();
+  }
 
+  private refreshStudent(): void {
     forkJoin({
       enrollments: this.courses.myEnrollments().pipe(catchError(() => of([] as Enrollment[]))),
       transcript: this.http
@@ -120,6 +140,30 @@ export class AchievementsService {
         submissions: submissions.length,
         credits: transcript.total_credits ?? 0,
         gpa: transcript.gpa ?? 0,
+      });
+      this.loading.set(false);
+    });
+  }
+
+  // бэкенд сам отдаёт преподавателю только его уроки, задания, работы и записи
+  private refreshTeacher(userId: number): void {
+    const list = <T>(path: string) => this.http.get<T[]>(`${API_URL}/${path}/`).pipe(catchError(() => of([] as T[])));
+    forkJoin({
+      courses: list<{ teacher?: { id: number }; students_count: number; max_students: number }>('courses'),
+      lessons: list<unknown>('lessons'),
+      assignments: list<unknown>('assignments'),
+      submissions: list<{ score: number | null }>('submissions'),
+      enrollments: list<{ grade: string | null }>('enrollments'),
+    }).subscribe(({ courses, lessons, assignments, submissions, enrollments }) => {
+      const mine = courses.filter((c) => c.teacher?.id === userId);
+      this.stats.set({
+        courses: mine.length,
+        lessons: lessons.length,
+        assignments: assignments.length,
+        checked: submissions.filter((s) => s.score !== null).length,
+        finalGrades: enrollments.filter((e) => !!e.grade).length,
+        students: mine.reduce((n, c) => n + c.students_count, 0),
+        fullCourses: mine.filter((c) => c.max_students > 0 && c.students_count >= c.max_students).length,
       });
       this.loading.set(false);
     });

@@ -110,6 +110,7 @@
       }
     </ul>
 
+<<<<<<< HEAD
     @if (assignments().length) {
       <h2 class="sec">{{ 'homework.title' | t }}</h2>
       <ul class="list">
@@ -137,5 +138,11 @@
     }
 
     <app-grade-simulator />
+=======
+    <!-- симулятор оценок — только для студентов -->
+    @if (session.isStudent()) {
+      <app-grade-simulator />
+    }
+>>>>>>> origin/main
   }
 </section>

@@ -12,7 +12,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
-from .serializers import RegisterSerializer, UserSerializer
+from rest_framework import serializers as drf_serializers
+from .serializers import RegisterSerializer, UserSerializer, check_username
 from .permissions import IsAdminRole
 from courses.models import Course
 
@@ -59,14 +60,32 @@ class UserProfileView(APIView):
         serializer = UserSerializer(request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
     def patch(self, request):
+        # можно менять ник, имя, фамилию и email (роль и пароль — нельзя)
         allowed = {k: v for k, v in request.data.items()
-                   if k in ('first_name', 'last_name', 'email')}
+                   if k in ('username', 'first_name', 'last_name', 'email')}
         serializer = UserSerializer(request.user, data=allowed, partial=True)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
     
+
+
+class UsernameCheckView(APIView):
+    """GET /api/auth/check-username/?username=ryuimi -> {"available": true}
+
+    Для подсказки «ник свободен / занят» прямо во время ввода.
+    Свой текущий ник считается свободным.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        me = request.user.id if request.user.is_authenticated else None
+        try:
+            check_username(request.query_params.get("username", ""), me)
+        except drf_serializers.ValidationError as exc:
+            return Response({"available": False, "detail": exc.detail[0]})
+        return Response({"available": True})
 
 
 # ---------- Сброс пароля ----------
@@ -87,6 +106,7 @@ class PasswordResetRequestView(APIView):
             return Response({"email": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
 
         dev_link = None
+        all_sent = True
         for user in User.objects.filter(email__iexact=email, is_active=True):
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
@@ -119,11 +139,14 @@ class PasswordResetRequestView(APIView):
             except Exception as exc:
                 # Ошибку видно в терминале runserver (неверный пароль, Mailpit не запущен...)
                 print(f"[password reset] email was not sent: {exc}")
+                all_sent = False
 
         data = {"detail": "If an account with this email exists, a reset link has been sent."}
-        # Только в режиме разработки (DEBUG=True): отдаём ссылку фронтенду,
-        # чтобы проверять сброс без почты. В продакшене (DEBUG=False) её нет.
-        if settings.DEBUG and dev_link:
+        # Ссылку прямо на сайте показываем только в режиме разработки (DEBUG=True)
+        # и только если настоящей почты нет или письмо не ушло.
+        # С настроенной почтой (Resend / Gmail) всё выглядит как на настоящем сайте.
+        email_works = getattr(settings, "EMAIL_CONFIGURED", False) and all_sent
+        if settings.DEBUG and dev_link and not email_works:
             data["dev_reset_link"] = dev_link
         return Response(data)
 

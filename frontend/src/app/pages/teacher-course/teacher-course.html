@@ -1,0 +1,90 @@
+<section class="t-page">
+  <a class="back" routerLink="/teacher">← {{ 'teacher.title' | t }}</a>
+
+  @if (error()) {
+    <div class="alert" role="alert">{{ error() }}</div>
+  }
+
+  @if (course(); as c) {
+    <header class="course-head">
+      <div>
+        <span class="code">{{ c.code }}</span>
+        <h1>{{ c.title }}</h1>
+        <p class="sub">
+          {{ c.credits }} {{ 'tc.cr' | t }},
+          {{ 'tc.studentsOfMax' | t: { n: c.students_count, max: c.max_students } }}
+          @if (c.prerequisite_codes.length) {
+            , {{ 'tc.requires' | t }} {{ c.prerequisite_codes.join(', ') }}
+          }
+        </p>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      @for (t of tabs; track t) {
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          [class.active]="tab() === t"
+          [attr.aria-selected]="tab() === t"
+          (click)="select(t)"
+        >
+          {{ 'tc.tab.' + t | t }}
+          @if (t === 'waitlist' && waitlist().length) {
+            <span class="count">{{ waitlist().length }}</span>
+          }
+        </button>
+      }
+    </nav>
+
+    @switch (tab()) {
+      @case ('students') {
+        <app-students-tab [courseId]="c.id" />
+      }
+      @case ('assignments') {
+        <app-assignments-tab [courseId]="c.id" [openId]="openAssignment()" />
+      }
+      @case ('lessons') {
+        <app-lessons-tab [courseId]="c.id" />
+      }
+      @case ('waitlist') {
+        <div class="panel">
+          <p class="muted lead">{{ 'tc.waitlistHint' | t }}</p>
+          @for (w of waitlist(); track w.id) {
+            <div class="line">
+              <span class="pos">{{ w.position }}</span>
+              <strong class="grow">{{ w.student }}</strong>
+              <span class="muted">{{ date(w.joined_at) }}</span>
+            </div>
+          } @empty {
+            <p class="muted">{{ 'tc.waitlistEmpty' | t }}</p>
+          }
+        </div>
+      }
+      @case ('settings') {
+        <div class="panel">
+          <app-course-form
+            [course]="c"
+            [allCourses]="allCourses()"
+            [busy]="busy()"
+            submitLabel="teacher.save"
+            (save)="update($event)"
+          />
+          @if (saved()) {
+            <p class="ok">✓ {{ 'teacher.saved' | t }}</p>
+          }
+        </div>
+        <div class="panel danger-zone">
+          <div>
+            <strong>{{ 'tc.deleteCourse' | t }}</strong>
+            <p class="muted">{{ 'tc.deleteCourseHint' | t }}</p>
+          </div>
+          <button type="button" class="danger" (click)="remove()">{{ 'teacher.delete' | t }}</button>
+        </div>
+      }
+    }
+  } @else if (!error()) {
+    <p class="muted">{{ 'tc.loading' | t }}</p>
+  }
+</section>

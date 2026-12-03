@@ -1,0 +1,35 @@
+<div class="avatar-block">
+  <app-avatar [size]="88" />
+
+  <div class="avatar-actions">
+    <p class="hint">{{ (isTeacher() ? 'avatar.teacherHint' : 'settings.avatarHint') | t }}</p>
+
+    <div class="presets" role="group" [attr.aria-label]="'settings.avatar' | t">
+      @for (p of presets(); track p.id) {
+        <button
+          type="button"
+          class="preset"
+          [class.selected]="isSelected(p)"
+          [attr.aria-pressed]="isSelected(p)"
+          [attr.aria-label]="(isTeacher() ? 'avatar.preset.' + p.id : 'settings.color.' + p.id) | t"
+          [title]="(isTeacher() ? 'avatar.preset.' + p.id : 'settings.color.' + p.id) | t"
+          (click)="choose(p)"
+        >
+          <app-avatar [size]="44" [preview]="p.avatar" />
+        </button>
+      }
+    </div>
+
+    <div class="buttons">
+      <label class="btn-outline">
+        {{ 'settings.uploadPhoto' | t }}
+        <input type="file" accept="image/*" (change)="onPhotoSelected($event)" hidden />
+      </label>
+      <button type="button" class="btn-outline" (click)="useInitials()">{{ 'settings.useInitials' | t }}</button>
+    </div>
+    @if (error()) {
+      <p class="err" role="alert">{{ error() | t }}</p>
+    }
+    <p class="note">{{ 'settings.avatarNote' | t }}</p>
+  </div>
+</div>

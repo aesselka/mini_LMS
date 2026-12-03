@@ -1,7 +1,7 @@
 <aside class="sidebar" [class.open]="layout.menuOpen()" [attr.aria-label]="'nav.menu' | t">
   <a class="brand" routerLink="/courses" (click)="layout.closeMenu()">
-    <app-avatar [size]="36" [preview]="logo" />
-    <span>CapyClass</span>
+    <app-logo [size]="44" />
+    <app-wordmark />
   </a>
 
   <!-- клик по любой ссылке закрывает меню на телефоне -->
@@ -10,20 +10,23 @@
       <app-icon name="book" />
       <span>{{ 'nav.courses' | t }}</span>
     </a>
-    <a routerLink="/my-courses" routerLinkActive="active">
-      <app-icon name="bookmark" />
-      <span>{{ 'nav.my_courses' | t }}</span>
-    </a>
-    @if (auth.user()?.role === 'student') {
-      <a routerLink="/achievements" routerLinkActive="active">
-        <app-icon name="trophy" />
-        <span>{{ 'nav.achievements' | t }}</span>
+    <!-- «Мои курсы» — у студента; у преподавателя вместо них «Кабинет» -->
+    @if (auth.user()?.role !== 'teacher') {
+      <a routerLink="/my-courses" routerLinkActive="active">
+        <app-icon name="bookmark" />
+        <span>{{ 'nav.my_courses' | t }}</span>
       </a>
     }
     @if (auth.user()?.role === 'teacher') {
       <a routerLink="/teacher" routerLinkActive="active">
         <app-icon name="briefcase" />
         <span>{{ 'nav.cabinet' | t }}</span>
+      </a>
+    }
+    @if (auth.user()?.role === 'student' || auth.user()?.role === 'teacher') {
+      <a routerLink="/achievements" routerLinkActive="active">
+        <app-icon name="trophy" />
+        <span>{{ 'nav.achievements' | t }}</span>
       </a>
     }
     <a routerLink="/profile" routerLinkActive="active">
