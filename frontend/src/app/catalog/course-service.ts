@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../services/api.config';
-import { Course, Enrollment } from './course';
+import { AssignmentItem, Course, Enrollment, TeacherCourse } from './course';
 
 @Injectable({ providedIn: 'root' })
 export class CourseService {
@@ -33,6 +33,16 @@ export class CourseService {
   // GET /api/enrollments/  (for a student: only their own)
   myEnrollments(): Observable<Enrollment[]> {
     return this.http.get<Enrollment[]>(`${API_URL}/enrollments/`);
+  }
+
+    // GET /api/teacher/courses/  (teacher: свои курсы со студентами и баллами)
+  teacherCourses(): Observable<TeacherCourse[]> {
+    return this.http.get<TeacherCourse[]>(`${API_URL}/teacher/courses/`);
+  }
+
+  // GET /api/my-assignments/  (student: домашки и баллы, teacher: задания своих курсов)
+  myAssignments(): Observable<AssignmentItem[]> {
+    return this.http.get<AssignmentItem[]>(`${API_URL}/my-assignments/`);
   }
 
   // DELETE /api/enrollments/<id>/  (student can delete only their own)
