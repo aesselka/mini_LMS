@@ -12,7 +12,7 @@
 | 24B031625 | [@almasayana](https://github.com/almasayana) | Backend: authentication, RBAC permissions, token invalidation, rate limiting (throttling) |
 | 24B031710 | [@aesselka](https://github.com/aesselka) | Database + Backend: courses and enrollments REST API, prerequisites, waitlist, course emails |
 | 24B031922 | [@queekoo](https://github.com/queekoo) | Frontend: login, registration, multi-language (EN/RU/KZ), Capy assistant, UI/UX redesign |
-| 24B030307 | [@raniya999](https://github.com/raniya999) | Frontend: course catalog, my courses, user profiles |
+| 24B030307 | [@raniya999](https://github.com/raniya999) | Frontend: course catalog, my courses (homework list, deadline calendar), grade simulator, user profiles |
 | 24B031724 | [@Karshyga07](https://github.com/Karshyga07) | Admin panel, grades, and notifications |
 
 ---
@@ -46,7 +46,7 @@
 
 ### 1. Backend Setup (Terminal 1)
 ```bash
-git clone [https://github.com/aesselka/mini_LMS.git](https://github.com/aesselka/mini_LMS.git)
+git clone https://github.com/aesselka/mini_LMS.git
 cd mini_LMS/backend
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
