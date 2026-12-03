@@ -76,4 +76,7 @@ AI tool used: Gemini, chat interface.
 
 | Task | What the AI gave me | What I checked or changed |
 | :--- | :--- | :--- |
-| Registering the `Waitlist` model in Django admin (`backend/courses/admin.py`) and troubleshooting admin access / Git push | Admin registration code for `Waitlist` (`WaitlistAdmin`), Django shell commands to reset password and verify staff/superuser/role flags, and Git/GitHub workflow steps | Registered `Waitlist` in `backend/courses/admin.py`, ran migrations and `runserver`, verified `/admin/` login and visibility of `Waitlist` under `COURSES`, checked `git status` so local database changes were not included, and resolved account/auth issues for pushing to `aesselka/mini_LMS` |
+| Django admin setup and local checks (`backend/courses/admin.py`) | Admin configuration examples and local server/migration commands | Checked `admin.py`, ran migrations and `runserver`, verified `/admin/` access locally |
+| User permissions and GitHub account access | Commands to check/update user flags and steps to switch Git/GitHub credentials | Verified account access and worked on account/auth setup for `aesselka/mini_LMS` |
+| Working tree and commit preparation | Git commands for checking status and committing changes | Checked `git status` so local database changes were excluded, committed `backend/courses/admin.py` |
+
