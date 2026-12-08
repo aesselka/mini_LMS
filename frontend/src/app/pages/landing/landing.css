@@ -121,7 +121,8 @@ h2 {
 /* ================= Первый экран ================= */
 .hero {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  /* minmax(0, …): длинное слово не раздвигает колонку и не наезжает на карточки справа */
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 40px;
   align-items: center;
   padding-top: 24px;
@@ -149,7 +150,9 @@ h2 {
 
 h1 {
   margin: 0 0 22px;
-  font-size: 60px;
+  /* размер подстраивается под ширину экрана: казахские слова длиннее английских */
+  font-size: clamp(36px, 4.2vw, 54px);
+  overflow-wrap: break-word;
   font-weight: 800;
   line-height: 1.04;
   letter-spacing: -0.03em;
@@ -389,7 +392,7 @@ h1 {
 /* ================= Реальные задачи ================= */
 .split {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 56px;
   align-items: center;
 }
