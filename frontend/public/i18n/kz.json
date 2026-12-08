@@ -412,6 +412,8 @@
   "teacherCourses.show": "Студенттерді көрсету",
   "teacherCourses.hide": "Жасыру",
   "teacherCourses.colStudent": "Студент",
+  "teacherCourses.colMidterm": "Аралық бақылау",
+  "teacherCourses.colFinal": "Қорытынды емтихан",
   "teacherCourses.colTotal": "Барлығы",
   "teacherCourses.colGrade": "Баға",
   "homework.title": "Үй тапсырмалары",
@@ -440,6 +442,6 @@
   "calendar.d2": "Ср",
   "calendar.d3": "Бс",
   "calendar.d4": "Жм",
-  "calendar.d5": "Сб",
+  "calendar.d5": "Сн",
   "calendar.d6": "Жс"
 }

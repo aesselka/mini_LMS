@@ -412,6 +412,8 @@
   "teacherCourses.show": "Show students",
   "teacherCourses.hide": "Hide",
   "teacherCourses.colStudent": "Student",
+  "teacherCourses.colMidterm": "Midterm",
+  "teacherCourses.colFinal": "Final",
   "teacherCourses.colTotal": "Total",
   "teacherCourses.colGrade": "Grade",
   "homework.title": "Homework",

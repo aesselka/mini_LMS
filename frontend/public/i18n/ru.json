@@ -412,6 +412,8 @@
   "teacherCourses.show": "Показать студентов",
   "teacherCourses.hide": "Скрыть",
   "teacherCourses.colStudent": "Студент",
+  "teacherCourses.colMidterm": "Рубежный контроль",
+  "teacherCourses.colFinal": "Итоговый экзамен",
   "teacherCourses.colTotal": "Итого",
   "teacherCourses.colGrade": "Оценка",
   "homework.title": "Домашние задания",
