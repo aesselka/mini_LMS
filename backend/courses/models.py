@@ -7,52 +7,48 @@ from django.utils import timezone
 
 
 class Course(models.Model):
-    title = models.CharField(max_length=255, verbose_name="Название курса")
+    title = models.CharField(max_length=255, verbose_name="Course Title")
     code = models.CharField(max_length=20, unique=True)
-    description = models.TextField(blank=True, null=True, verbose_name="Описание")
+    description = models.TextField(blank=True, null=True, verbose_name="Description")
     credits = models.PositiveSmallIntegerField(default=3)
 
-    # Максимальное количество студентов на курсе
     max_students = models.PositiveSmallIntegerField(default=30)
 
-    # Настройка весов оценивания (по умолчанию 0.6 и 0.4)
     midterm_weight = models.DecimalField(
         max_digits=3,
         decimal_places=2,
         default=0.60,
         validators=[MinValueValidator(0), MaxValueValidator(1)],
-        verbose_name="Вес Midterm",
+        verbose_name="Midterm Weight",
     )
     final_weight = models.DecimalField(
         max_digits=3,
         decimal_places=2,
         default=0.40,
         validators=[MinValueValidator(0), MaxValueValidator(1)],
-        verbose_name="Вес Final",
+        verbose_name="Final Weight",
     )
 
-    # one teacher - many courses
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="courses_taught",
         limit_choices_to={"role": "teacher"},
     )
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Created At")
 
     class Meta:
         ordering = ["code"]
 
     def clean(self):
         super().clean()
-        # Валидация: сумма весов должна быть строго равна 1.0 (или 100%)
         if (
             self.midterm_weight is not None
             and self.final_weight is not None
             and float(self.midterm_weight + self.final_weight) != 1.0
         ):
             raise ValidationError(
-                "Сумма midterm_weight и final_weight должна быть строго равна 1.0 (например, 0.6 и 0.4)"
+                "The sum of midterm_weight and final_weight must equal 1.0 (for example, 0.6 and 0.4)."
             )
 
     def save(self, *args, **kwargs):
@@ -63,7 +59,6 @@ class Course(models.Model):
         return f"{self.code} - {self.title}"
 
 
-# bridge table between students and courses
 class Enrollment(models.Model):
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -74,33 +69,31 @@ class Enrollment(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="enrollments")
     enroll_date = models.DateField(auto_now_add=True)
 
-    # Оценки студента с валидацией диапазона от 0 до 100
     midterm_score = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=0.00,
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        verbose_name="Балл за Midterm (0-100)",
+        verbose_name="Midterm Score (0-100)",
     )
     final_score = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=0.00,
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        verbose_name="Балл за Final (0-100)",
+        verbose_name="Final Score (0-100)",
     )
 
-    grade = models.CharField(max_length=2, blank=True, null=True, verbose_name="Итоговая оценка")
+    grade = models.CharField(max_length=2, blank=True, null=True, verbose_name="Final Grade")
 
     class Meta:
-        # student can't join the same course twice
         constraints = [
             models.UniqueConstraint(fields=["student", "course"], name="unique_student_course"),
         ]
 
     @property
     def total_score(self):
-        """Автоматический расчет итогового балла на основе весов курса."""
+        """Automatic calculation of total score based on course weights."""
         return (
             self.midterm_score * self.course.midterm_weight
             + self.final_score * self.course.final_weight
@@ -110,7 +103,6 @@ class Enrollment(models.Model):
         return f"{self.student} -> {self.course.code}"
 
 
-# grade letters and their points (for average grade)
 GRADE_POINTS = {
     "A": 4.0, "A-": 3.67,
     "B+": 3.33, "B": 3.0, "B-": 2.67,
@@ -120,7 +112,6 @@ GRADE_POINTS = {
 }
 
 
-# one course - many lessons
 class Lesson(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="lessons")
     title = models.CharField(max_length=255)
@@ -135,7 +126,6 @@ class Lesson(models.Model):
         return f"{self.course.code}: {self.title}"
 
 
-# one course - many assignments
 class Assignment(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assignments")
     title = models.CharField(max_length=255)
@@ -151,7 +141,6 @@ class Assignment(models.Model):
         return f"{self.course.code}: {self.title}"
 
 
-# student's answer to an assignment
 class Submission(models.Model):
     assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE, related_name="submissions")
     student = models.ForeignKey(
@@ -165,7 +154,6 @@ class Submission(models.Model):
     score = models.PositiveSmallIntegerField(blank=True, null=True)
 
     class Meta:
-        # student can submit one assignment only once
         constraints = [
             models.UniqueConstraint(fields=["assignment", "student"], name="unique_assignment_student"),
         ]
@@ -179,23 +167,23 @@ class Notification(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="notifications",
-        verbose_name="Получатель",
+        verbose_name="Recipient",
     )
-    message = models.CharField(max_length=255, verbose_name="Текст уведомления")
-    is_read = models.BooleanField(default=False, verbose_name="Прочитано")
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создано")
+    message = models.CharField(max_length=255, verbose_name="Message")
+    is_read = models.BooleanField(default=False, verbose_name="Read")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Created At")
 
     class Meta:
         ordering = ["-created_at"]
-        verbose_name = "Уведомление"
-        verbose_name_plural = "Уведомления"
+        verbose_name = "Notification"
+        verbose_name_plural = "Notifications"
 
     def __str__(self):
         return f"{self.recipient}: {self.message}"
 
 
 def notify_deadline_approaching(assignment, days_left=1):
-    """Напоминает студентам (без сдачи) и преподавателю о скором due_date."""
+    """Reminds students (without submission) and the teacher about an approaching due_date."""
     if not assignment.due_date:
         return
 
@@ -211,8 +199,8 @@ def notify_deadline_approaching(assignment, days_left=1):
                 Notification.objects.get_or_create(
                     recipient=enrollment.student,
                     message=(
-                        f"Скоро дедлайн ({assignment.due_date}) по заданию "
-                        f"«{assignment.title}» ({assignment.course.code})."
+                        f"Upcoming deadline ({assignment.due_date}) for assignment "
+                        f"'{assignment.title}' ({assignment.course.code})."
                     ),
                 )
 
@@ -220,22 +208,22 @@ def notify_deadline_approaching(assignment, days_left=1):
             Notification.objects.get_or_create(
                 recipient=assignment.course.teacher,
                 message=(
-                    f"Дедлайн {assignment.due_date} по заданию «{assignment.title}» "
+                    f"Deadline {assignment.due_date} for assignment '{assignment.title}' "
                     f"({assignment.course.code})."
                 ),
             )
 
 
 def notify_grade_and_threshold(enrollment, passing_score=Decimal("50.00")):
-    """Уведомляет об оценке и предупреждает при нехватке баллов до проходного порога."""
+    """Notifies about grades and warns if score is below the passing threshold."""
     total = Decimal(str(enrollment.total_score)).quantize(Decimal("0.01"))
 
     Notification.objects.create(
         recipient=enrollment.student,
         message=(
-            f"Обновлены баллы по курсу {enrollment.course.code}: "
+            f"Scores updated for course {enrollment.course.code}: "
             f"Midterm {enrollment.midterm_score}, Final {enrollment.final_score}, "
-            f"итоговый балл {total}."
+            f"total score {total}."
         ),
     )
 
@@ -244,15 +232,37 @@ def notify_grade_and_threshold(enrollment, passing_score=Decimal("50.00")):
         Notification.objects.create(
             recipient=enrollment.student,
             message=(
-                f"Не хватает {missing} балл(ов) до проходного порога ({passing_score}) "
-                f"по курсу {enrollment.course.code}."
+                f"Short by {missing} point(s) from the passing threshold ({passing_score}) "
+                f"for course {enrollment.course.code}."
             ),
         )
         if enrollment.course.teacher:
             Notification.objects.create(
                 recipient=enrollment.course.teacher,
                 message=(
-                    f"Студенту {enrollment.student} не хватает {missing} балл(ов) "
-                    f"до проходного порога ({passing_score}) по курсу {enrollment.course.code}."
+                    f"Student {enrollment.student} is short by {missing} point(s) "
+                    f"from the passing threshold ({passing_score}) for course {enrollment.course.code}."
                 ),
             )
+class Waitlist(models.Model):
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="waitlist_entries",
+        limit_choices_to={"role": "student"},
+    )
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name="waitlist_entries",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["student", "course"], name="unique_student_course_waitlist"),
+        ]
+
+    def __str__(self):
+        return f"{self.student} -> {self.course.code} (waitlist)"

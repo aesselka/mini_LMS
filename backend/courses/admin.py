@@ -11,34 +11,34 @@ from .models import (
 )
 
 
-@admin.action(description="Проверить дедлайны и отправить напоминания")
+@admin.action(description="Check deadlines and send reminders")
 def check_assignment_deadlines(modeladmin, request, queryset):
     for assignment in queryset.select_related("course", "course__teacher"):
         notify_deadline_approaching(assignment, days_left=1)
     modeladmin.message_user(
         request,
-        f"Проверка дедлайнов выполнена для заданий: {queryset.count()}.",
+        f"Deadline check completed for {queryset.count()} assignment(s).",
         level=messages.SUCCESS,
     )
 
 
-@admin.action(description="Отправить уведомления об оценках и пороге")
+@admin.action(description="Send grade and threshold notifications")
 def send_grade_notifications(modeladmin, request, queryset):
     for enrollment in queryset.select_related("student", "course", "course__teacher"):
         notify_grade_and_threshold(enrollment)
     modeladmin.message_user(
         request,
-        f"Уведомления по оценкам сформированы для записей: {queryset.count()}.",
+        f"Grade notifications sent for {queryset.count()} enrollment(s).",
         level=messages.SUCCESS,
     )
 
 
-@admin.action(description="Отметить выбранные уведомления как прочитанные")
+@admin.action(description="Mark selected notifications as read")
 def mark_notifications_as_read(modeladmin, request, queryset):
     updated = queryset.update(is_read=True)
     modeladmin.message_user(
         request,
-        f"Отмечено прочитанными: {updated}.",
+        f"Marked {updated} notification(s) as read.",
         level=messages.SUCCESS,
     )
 
@@ -57,7 +57,6 @@ class CourseAdmin(admin.ModelAdmin):
     list_display = ("id", "code", "title", "teacher", "midterm_weight", "final_weight", "created_at")
     search_fields = ("title", "code")
     list_filter = ("teacher",)
-    # Поля, которые можно редактировать в админке
     fields = ("title", "code", "description", "credits", "max_students", "teacher", "midterm_weight", "final_weight")
 
 
@@ -67,8 +66,6 @@ class EnrollmentAdmin(admin.ModelAdmin):
     search_fields = ("student__username", "course__title", "course__code")
     list_filter = ("course", "grade")
     actions = [send_grade_notifications]
-
-    # Делаем total_score доступным для просмотра в админке
     readonly_fields = ("total_score", "enroll_date")
     fields = ("student", "course", "midterm_score", "final_score", "total_score", "grade")
 

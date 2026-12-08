@@ -5,12 +5,12 @@ from django.http import HttpResponse
 from .models import User
 
 
-@admin.action(description="Экспортировать выбранных пользователей в CSV")
+@admin.action(description="Export selected users to CSV")
 def export_to_csv(modeladmin, request, queryset):
     if not queryset.exists():
         modeladmin.message_user(
             request,
-            "Выберите хотя бы одного пользователя для экспорта.",
+            "Select at least one user to export.",
             level=messages.WARNING,
         )
         return
@@ -33,7 +33,7 @@ def export_to_csv(modeladmin, request, queryset):
 
     modeladmin.message_user(
         request,
-        f"Экспортировано пользователей: {queryset.count()}.",
+        f"Exported {queryset.count()} user(s).",
         level=messages.SUCCESS,
     )
     return response
