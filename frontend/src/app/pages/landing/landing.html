@@ -7,8 +7,8 @@
     <div class="hero-text">
       <span class="chip"><i></i>{{ t().badge }}</span>
       <h1>
-        {{ t().title1 }} <span class="accent">{{ t().titleAccent }}</span>
-        <span class="wavy">{{ t().title2 }}</span>
+        <!-- &ngsp; — обычный пробел, который Angular не удаляет между тегами -->
+        {{ t().title1 }} <span class="accent">{{ t().titleAccent }}</span>&ngsp;<span class="wavy">{{ t().title2 }}</span>
       </h1>
       <p class="lead">{{ t().lead }}</p>
 
