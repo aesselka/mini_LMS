@@ -330,6 +330,24 @@ class MyStandingTest(TestCase):
         r = self.client.get("/api/courses/my-standing/")
         self.assertIn(r.status_code, (401, 403))
 
+    def test_course_weights_in_response(self):
+        data = self.standing()
+        self.assertEqual(data["midterm_weight"], 0.6)
+        self.assertEqual(data["final_weight"], 0.4)
+
+    def test_uses_weights_of_this_course(self):
+        # teacher changed weights of this course to 50 / 50
+        self.db.midterm_weight = "0.50"
+        self.db.final_weight = "0.50"
+        self.db.save()
+        Submission.objects.create(assignment=self.a1, student=self.student, answer="x", score=80)
+        data = self.standing()
+        self.assertEqual(data["midterm_weight"], 0.5)
+        self.assertEqual(data["final_weight"], 0.5)
+        self.assertEqual(data["midterm_points"], 40.0)       # 80 * 0.5
+        self.assertEqual(data["final_needed_for_70"], 60.0)  # (70 - 40) / 0.5
+        self.assertEqual(data["final_needed_for_90"], 100.0) # (90 - 40) / 0.5
+
 
 def make_course(code, teacher, **extra):
     # weights are passed as text because of the float default in Course
