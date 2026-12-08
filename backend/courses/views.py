@@ -64,9 +64,11 @@ class CourseViewSet(viewsets.ModelViewSet):
         })
 
 
-def final_needed(midterm_avg, target):
+def final_needed(midterm_avg, target, midterm_weight=MIDTERM_WEIGHT, final_weight=FINAL_WEIGHT):
     # what final score gives this total
-    needed = (target - MIDTERM_WEIGHT * midterm_avg) / FINAL_WEIGHT
+    if not final_weight:
+        return None  # final does not count, can't change the total
+    needed = (target - midterm_weight * midterm_avg) / final_weight
     if needed > 100:
         return None  # not possible
     return max(round(needed, 1), 0)
@@ -81,6 +83,10 @@ def course_standing(course, student):
     percents = [s.score / s.assignment.max_score * 100 for s in graded if s.assignment.max_score]
     avg = round(sum(percents) / len(percents), 1) if percents else None
 
+    # weights of this course (teacher can change them)
+    mw = float(course.midterm_weight)
+    fw = float(course.final_weight)
+
     teacher = course.teacher
     return {
         "course_id": course.id,
@@ -92,11 +98,13 @@ def course_standing(course, student):
         "submitted": submissions.count(),
         "graded": len(percents),
         "current_midterm_avg": avg,
-        # how much midterm already gives to the total (max 60)
-        "midterm_points": round(avg * MIDTERM_WEIGHT, 1) if avg is not None else None,
+        "midterm_weight": mw,
+        "final_weight": fw,
+        # how much midterm already gives to the total (max = midterm_weight * 100)
+        "midterm_points": round(avg * mw, 1) if avg is not None else None,
         # final score needed for scholarship (70) and high scholarship (90)
-        "final_needed_for_70": final_needed(avg, 70) if avg is not None else None,
-        "final_needed_for_90": final_needed(avg, 90) if avg is not None else None,
+        "final_needed_for_70": final_needed(avg, 70, mw, fw) if avg is not None else None,
+        "final_needed_for_90": final_needed(avg, 90, mw, fw) if avg is not None else None,
     }
 
 
