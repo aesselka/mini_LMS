@@ -37,6 +37,15 @@
 
 ---
 
+## Project Structure
+
+- `backend/` — source code of the Django REST API (apps `accounts`, `courses`, `config`, tests)
+- `frontend/` — source code of the Angular app
+- `seed/` — demo data (see `seed/README.md`; the data is created by the `seed_lms` command)
+- `docs/` — aim, objectives, competitor analysis, SWOT, use-case, ER and architecture diagrams
+- `.env.example` — template for environment variables
+- `AI_USAGE.md` — AI tools used by each team member
+
 ## How to Run the Project
 
 ### Tools Needed
@@ -47,15 +56,26 @@
 ### 1. Backend Setup (Terminal 1)
 ```bash
 git clone https://github.com/aesselka/mini_LMS.git
-cd mini_LMS/backend
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+cd mini_LMS
+cp .env.example .env        # Windows cmd: copy .env.example .env
+```
+Open `.env` and set `SECRET_KEY` to any long random string. You can generate one with:
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+Then:
+```bash
+cd backend
+python3 -m venv venv        # Windows: python -m venv venv
+source venv/bin/activate    # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_lms
 python manage.py runserver
 ```
 Backend runs at http://127.0.0.1:8000 (Django Admin panel: http://127.0.0.1:8000/admin)
+
+`EMAIL_USER`, `EMAIL_PASSWORD`, `RESEND_API_KEY` and `AI_API_KEY` in `.env` are optional: they are needed only for real emails (password reset, enrollment) and for AI answers of the Capy assistant. Without them the project still works.
 
 ### 2. Frontend Setup (Terminal 2)
 ```bash
@@ -64,3 +84,6 @@ npm install
 npm start
 ```
 Frontend opens at http://localhost:4200
+
+### Demo accounts
+`seed_lms` creates test teachers (`marat`, `gulnar`, `john`) and students (`aruzhan`, `daniyar`, `aliya`, `timur`). The password of all demo accounts is `password123` (test data only, not a real password).

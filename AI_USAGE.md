@@ -70,7 +70,7 @@ Each team member describes their own AI use below (student ID only, no names).
 **What I did not use AI for:** choosing the design and features, testing in the browser, and making pull requests.
 
 **Honest note:** sometimes the AI code had style conflicts with our global CSS or broke an existing route. I found these by testing the pages and fixed them.
-### Student 24B031726 (GitHub: Karshyga07)
+### Student 24B031724 (GitHub: Karshyga07)
 
 AI tool used: Gemini, chat interface.
 
