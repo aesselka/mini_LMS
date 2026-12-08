@@ -1,8 +1,26 @@
-<app-header />
+<!-- боковое меню — только для вошедших -->
+@if (auth.isLoggedIn()) {
+  <app-sidebar />
+}
 
-<main class="page">
-  <router-outlet />
-</main>
+<div class="shell" [class.with-sidebar]="auth.isLoggedIn()">
+  <app-header />
 
-<!-- питомец-капибара внизу экрана -->
-<app-capybara-pet />
+  <main class="page">
+    <router-outlet />
+  </main>
+</div>
+
+<!-- окно быстрого поиска (Ctrl+K) и всплывающие уведомления -->
+<app-command-palette />
+<app-toaster />
+
+<!-- Капи — капибара-помощник (чат), только для студентов -->
+@if (auth.isLoggedIn() && auth.user()?.role === 'student') {
+  <app-assistant />
+}
+
+<!-- питомец-капибара: можно выключить в Настройках -->
+@if (prefs.petEnabled()) {
+  <app-capybara-pet />
+}

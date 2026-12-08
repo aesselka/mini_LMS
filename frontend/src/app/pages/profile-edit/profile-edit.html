@@ -1,0 +1,101 @@
+<section class="card edit">
+  <a class="back" routerLink="/profile">← {{ 'profile.title' | t }}</a>
+  <h1>{{ 'editProfile.title' | t }}</h1>
+
+  <!-- ---------- аватар (сохраняется сразу) ---------- -->
+  <div class="section-head">
+    <h2>{{ 'settings.avatar' | t }}</h2>
+    @if (avatarSaved()) {
+      <span class="saved" role="status">✓ {{ 'settings.saved' | t }}</span>
+    }
+  </div>
+  <app-avatar-picker (changed)="onAvatarChanged()" />
+
+  <form (submit)="$event.preventDefault(); save()" novalidate>
+    <!-- ---------- ник ---------- -->
+    <h2>{{ 'editProfile.account' | t }}</h2>
+    <label class="field">
+      <span class="label">{{ 'fields.username' | t }}</span>
+      <span class="nick-input" [class.bad]="nick() === 'taken' || nick() === 'invalid'" [class.good]="nick() === 'free'">
+        <span class="at" aria-hidden="true">&#64;</span>
+        <input
+          type="text"
+          name="username"
+          autocomplete="username"
+          maxlength="30"
+          [value]="username()"
+          (input)="onUsername($any($event.target).value)"
+          aria-describedby="nick-status"
+        />
+      </span>
+      <span id="nick-status" class="status" [attr.data-state]="nick()" aria-live="polite">
+        @switch (nick()) {
+          @case ('checking') { {{ 'editProfile.nick.checking' | t }} }
+          @case ('free') { ✓ {{ 'editProfile.nick.free' | t }} }
+          @case ('taken') { ✗ {{ (errors().username ?? 'editProfile.err.usernameTaken') | t }} }
+          @case ('invalid') { {{ 'editProfile.err.usernameFormat' | t }} }
+          @default { {{ 'editProfile.nick.hint' | t }} }
+        }
+      </span>
+    </label>
+
+    <!-- ---------- личные данные ---------- -->
+    <h2>{{ 'editProfile.personal' | t }}</h2>
+    <div class="two">
+      <label class="field">
+        <span class="label">{{ 'fields.firstName' | t }}</span>
+        <input
+          type="text"
+          name="first_name"
+          autocomplete="given-name"
+          maxlength="150"
+          [value]="firstName()"
+          (input)="set('first_name', $any($event.target).value)"
+        />
+        @if (errors().first_name; as e) {
+          <span class="field-err">{{ e | t }}</span>
+        }
+      </label>
+      <label class="field">
+        <span class="label">{{ 'fields.lastName' | t }}</span>
+        <input
+          type="text"
+          name="last_name"
+          autocomplete="family-name"
+          maxlength="150"
+          [value]="lastName()"
+          (input)="set('last_name', $any($event.target).value)"
+        />
+        @if (errors().last_name; as e) {
+          <span class="field-err">{{ e | t }}</span>
+        }
+      </label>
+    </div>
+
+    <label class="field">
+      <span class="label">{{ 'fields.email' | t }}</span>
+      <input
+        type="email"
+        name="email"
+        autocomplete="email"
+        [class.invalid]="emailInvalid() || errors().email"
+        [value]="email()"
+        (input)="set('email', $any($event.target).value)"
+      />
+      @if (errors().email; as e) {
+        <span class="field-err" role="alert">{{ e | t }}</span>
+      } @else if (emailInvalid()) {
+        <span class="field-err">{{ 'editProfile.err.emailFormat' | t }}</span>
+      } @else {
+        <span class="status">{{ 'editProfile.emailHint' | t }}</span>
+      }
+    </label>
+
+    <div class="actions">
+      <a class="cancel" routerLink="/profile">{{ 'profile.cancel' | t }}</a>
+      <button type="submit" class="primary" [disabled]="!canSave()">
+        {{ (saving() ? 'editProfile.saving' : 'editProfile.save') | t }}
+      </button>
+    </div>
+  </form>
+</section>

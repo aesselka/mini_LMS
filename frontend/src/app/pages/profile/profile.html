@@ -6,7 +6,14 @@
   }
 
   @if (auth.user(); as user) {
-    <div class="avatar">{{ (user.first_name || user.username).charAt(0).toUpperCase() }}</div>
+    <div class="profile-top">
+      <app-avatar [size]="72" />
+      <div class="profile-actions">
+        <a routerLink="/profile/edit" class="settings-link edit-link">✎ {{ 'editProfile.title' | t }}</a>
+        <a routerLink="/settings" class="settings-link">⚙ {{ 'nav.settings' | t }}</a>
+        <button type="button" class="logout-btn" (click)="logout()">{{ 'nav.logout' | t }}</button>
+      </div>
+    </div>
 
     <dl class="info">
       <dt>{{ 'profile.name' | t }}</dt>
@@ -32,20 +39,20 @@
             <div style="font-size: 22px; font-weight: bold; color: var(--primary); margin-top: 4px;">{{ transcriptData()?.gpa ?? 'N/A' }}</div>
           </div>
           <div style="background: var(--bg); padding: 14px; border-radius: 8px; flex: 1; text-align: center; border: 1px solid var(--border);">
-            <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Total Credits</div>
+            <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">{{ 'profile.totalCredits' | t }}</div>
             <div style="font-size: 22px; font-weight: bold; color: var(--primary); margin-top: 4px;">{{ totalCredits() }}</div>
           </div>
         </div>
 
-        <h3 style="margin-bottom: 12px; font-size: 16px;">Transcript & Courses</h3>
+        <h3 style="margin-bottom: 12px; font-size: 16px;">{{ 'profile.transcript' | t }}</h3>
         @if (transcriptData()?.courses?.length) {
           <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
             <thead>
               <tr style="border-bottom: 2px solid var(--border); text-align: left; color: var(--text-muted);">
-                <th style="padding: 8px;">Code</th>
-                <th style="padding: 8px;">Title</th>
-                <th style="padding: 8px;">Credits</th>
-                <th style="padding: 8px;">Grade</th>
+                <th style="padding: 8px;">{{ 'profile.col.code' | t }}</th>
+                <th style="padding: 8px;">{{ 'profile.col.title' | t }}</th>
+                <th style="padding: 8px;">{{ 'profile.col.credits' | t }}</th>
+                <th style="padding: 8px;">{{ 'profile.col.grade' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -64,7 +71,7 @@
             </tbody>
           </table>
         } @else {
-          <p style="color: var(--text-muted); font-size: 14px;">No transcript records found.</p>
+          <p style="color: var(--text-muted); font-size: 14px;">{{ 'profile.noTranscript' | t }}</p>
         }
       </div>
     }
@@ -72,7 +79,7 @@
     <!-- Блок учителя: Его курсы -->
     @if (user.role === 'teacher') {
       <div style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 20px;">
-        <h3 style="margin-bottom: 12px; font-size: 16px;">Teaching Courses</h3>
+        <h3 style="margin-bottom: 12px; font-size: 16px;">{{ 'profile.teaching' | t }}</h3>
         @if (teacherCourses().length) {
           <ul style="list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px;">
             @for (course of teacherCourses(); track course.id) {
@@ -81,16 +88,41 @@
                   <strong>{{ course.code }}</strong> — {{ course.title }}
                 </div>
                 <span style="font-size: 13px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0;">
-                  {{ course.credits }} credits
+                  {{ 'profile.creditsN' | t: { n: course.credits } }}
                 </span>
               </li>
             }
           </ul>
         } @else {
-          <p style="color: var(--text-muted); font-size: 14px;">No courses assigned yet.</p>
+          <p style="color: var(--text-muted); font-size: 14px;">{{ 'profile.noTeaching' | t }}</p>
         }
       </div>
     }
+  
+  <!-- Блок админа: статистика системы -->
+   @if (user.role === 'admin') {
+    <div style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 20px;">
+      <h3 style="margin-bottom: 12px; font-size: 16px;">{{ 'profile.overview' | t }}</h3>
+      @if (adminStats(); as stats) {
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <div style="background: var(--bg); padding: 14px; border-radius: 8px; flex: 1; text-align: center; border: 1px solid var(--border);">
+            <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">{{ 'profile.students' | t }}</div>
+            <div style="font-size: 22px; font-weight: bold; color: var(--primary); margin-top: 4px;">{{ stats.students }}</div>
+          </div>
+          <div style="background: var(--bg); padding: 14px; border-radius: 8px; flex: 1; text-align: center; border: 1px solid var(--border);">
+            <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">{{ 'profile.teachers' | t }}</div>
+            <div style="font-size: 22px; font-weight: bold; color: var(--primary); margin-top: 4px;">{{ stats.teachers }}</div>
+          </div>
+          <div style="background: var(--bg); padding: 14px; border-radius: 8px; flex: 1; text-align: center; border: 1px solid var(--border);">
+            <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">{{ 'profile.courses' | t }}</div>
+            <div style="font-size: 22px; font-weight: bold; color: var(--primary); margin-top: 4px;">{{ stats.courses }}</div>
+          </div>
+        </div>
+      } @else {
+        <p style="color: var(--text-muted); font-size: 14px;">{{ 'profile.noStats' | t }}</p>
+      }
+    </div>
+  }
   } @else {
     <p>{{ 'common.loading' | t }}</p>
   }

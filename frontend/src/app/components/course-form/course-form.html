@@ -1,0 +1,51 @@
+<form class="course-form" (ngSubmit)="submit()" #f="ngForm">
+  <div class="cf-grid">
+    <label>
+      {{ 'teacher.code' | t }}
+      <input name="code" [(ngModel)]="model.code" required maxlength="20" placeholder="CS101" />
+    </label>
+    <label class="wide">
+      {{ 'teacher.titleField' | t }}
+      <input name="title" [(ngModel)]="model.title" required maxlength="255" />
+    </label>
+    <label>
+      {{ 'teacher.credits' | t }}
+      <input name="credits" type="number" min="1" max="30" [(ngModel)]="model.credits" required />
+    </label>
+    <label>
+      {{ 'tc.maxStudents' | t }}
+      <input name="max_students" type="number" min="1" [(ngModel)]="model.max_students" required />
+    </label>
+    <label class="full">
+      {{ 'teacher.description' | t }}
+      <textarea name="description" rows="3" [(ngModel)]="model.description"></textarea>
+    </label>
+  </div>
+
+  @if (options().length) {
+    <fieldset class="prereqs">
+      <legend>{{ 'tc.prerequisites' | t }}</legend>
+      <p class="hint-text">{{ 'tc.prerequisitesHint' | t }}</p>
+      <div class="chips">
+        @for (c of options(); track c.id) {
+          <button
+            type="button"
+            class="chip"
+            [class.on]="prereqs().includes(c.id)"
+            [attr.aria-pressed]="prereqs().includes(c.id)"
+            (click)="togglePrereq(c.id)"
+          >
+            {{ c.code }}
+          </button>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <div class="cf-actions">
+    @if (showCancel()) {
+      <button type="button" (click)="cancel.emit()">{{ 'tc.cancel' | t }}</button>
+    }
+    <button type="submit" class="primary" [disabled]="busy() || f.invalid">{{ submitLabel() | t }}</button>
+  </div>
+</form>

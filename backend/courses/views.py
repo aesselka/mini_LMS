@@ -1,15 +1,18 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import GRADE_POINTS, Assignment, Course, Enrollment, Lesson, Submission
+from .emails import email_enrolled, email_waitlist_joined
+from .models import (GRADE_POINTS, Assignment, Course, Enrollment, Lesson, Notification, Submission,
+                     Waitlist, promote_from_waitlist)
 from .permissions import (IsAdmin, IsAdminOrTeacherOrReadOnly, can_manage_course,
                           is_admin, is_teacher, visible_courses)
-from .serializers import (AssignmentSerializer, CourseSerializer, EnrollmentSerializer,
+from .serializers import (AssignmentSerializer, CourseSerializer, EnrollmentSerializer, NotificationSerializer,
+                          WaitlistSerializer,
                           GradeSerializer, LessonSerializer, MyCourseSerializer,
                           ScoreSerializer, SubmissionSerializer)
 from accounts.permissions import IsStudent
@@ -27,9 +30,9 @@ class CourseViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrTeacherOrReadOnly]
 
     def get_queryset(self):
-        courses = Course.objects.select_related("teacher").annotate(
-            students_count=Count("enrollments")
-        )
+        courses = (Course.objects.select_related("teacher")
+                   .prefetch_related("prerequisites")
+                   .annotate(students_count=Count("enrollments")))
 
         # search by title, code or teacher
         search = self.request.query_params.get("search")
@@ -41,6 +44,11 @@ class CourseViewSet(viewsets.ModelViewSet):
                 | Q(teacher__last_name__icontains=search)
             )
         return courses
+
+    def perform_update(self, serializer):
+        course = serializer.save()
+        # limit was raised - take students from the waitlist
+        promote_from_waitlist(course)
 
     # GET /api/courses/my-standing/
     @action(detail=False, methods=["get"], url_path="my-standing", permission_classes=[IsStudent])
@@ -56,9 +64,11 @@ class CourseViewSet(viewsets.ModelViewSet):
         })
 
 
-def final_needed(midterm_avg, target):
+def final_needed(midterm_avg, target, midterm_weight=MIDTERM_WEIGHT, final_weight=FINAL_WEIGHT):
     # what final score gives this total
-    needed = (target - MIDTERM_WEIGHT * midterm_avg) / FINAL_WEIGHT
+    if not final_weight:
+        return None  # final does not count, can't change the total
+    needed = (target - midterm_weight * midterm_avg) / final_weight
     if needed > 100:
         return None  # not possible
     return max(round(needed, 1), 0)
@@ -73,6 +83,10 @@ def course_standing(course, student):
     percents = [s.score / s.assignment.max_score * 100 for s in graded if s.assignment.max_score]
     avg = round(sum(percents) / len(percents), 1) if percents else None
 
+    # weights of this course (teacher can change them)
+    mw = float(course.midterm_weight)
+    fw = float(course.final_weight)
+
     teacher = course.teacher
     return {
         "course_id": course.id,
@@ -84,11 +98,13 @@ def course_standing(course, student):
         "submitted": submissions.count(),
         "graded": len(percents),
         "current_midterm_avg": avg,
-        # how much midterm already gives to the total (max 60)
-        "midterm_points": round(avg * MIDTERM_WEIGHT, 1) if avg is not None else None,
+        "midterm_weight": mw,
+        "final_weight": fw,
+        # how much midterm already gives to the total (max = midterm_weight * 100)
+        "midterm_points": round(avg * mw, 1) if avg is not None else None,
         # final score needed for scholarship (70) and high scholarship (90)
-        "final_needed_for_70": final_needed(avg, 70) if avg is not None else None,
-        "final_needed_for_90": final_needed(avg, 90) if avg is not None else None,
+        "final_needed_for_70": final_needed(avg, 70, mw, fw) if avg is not None else None,
+        "final_needed_for_90": final_needed(avg, 90, mw, fw) if avg is not None else None,
     }
 
 
@@ -111,16 +127,20 @@ class EnrollmentViewSet(mixins.ListModelMixin,
 
     def perform_create(self, serializer):
         try:
-            serializer.save()
+            enrollment = serializer.save()
         except IntegrityError:
             # db unique constraint as a backup
             raise ValidationError("student is already enrolled in this course")
+        email_enrolled(enrollment)
 
     def perform_destroy(self, instance):
         # student can delete only own enrollment
         if not (is_admin(self.request.user) or instance.student == self.request.user):
             raise PermissionDenied("you can't delete this enrollment")
+        course = instance.course
         instance.delete()
+        # seat is free now - first student from the waitlist gets it
+        promote_from_waitlist(course)
 
     # PATCH /api/enrollments/<id>/grade/
     @action(detail=True, methods=["patch"])
@@ -294,3 +314,159 @@ def stats(request):
         "popular_courses": popular,
         "courses": courses,
     })
+
+
+# /api/notifications/ — уведомления текущего пользователя (колокольчик на сайте)
+#   GET  /api/notifications/            — список, новые сверху
+#   POST /api/notifications/{id}/read/  — отметить одно прочитанным
+#   POST /api/notifications/read-all/   — отметить все прочитанными
+class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    serializer_class = NotificationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        # каждый видит только свои уведомления; последние 50
+        return Notification.objects.filter(recipient=self.request.user).order_by("-created_at")[:50]
+
+    @action(detail=True, methods=["post"])
+    def read(self, request, pk=None):
+        updated = Notification.objects.filter(pk=pk, recipient=request.user).update(is_read=True)
+        if not updated:
+            return Response({"detail": "Not found."}, status=404)
+        return Response({"id": int(pk), "is_read": True})
+
+    @action(detail=False, methods=["post"], url_path="read-all")
+    def read_all(self, request):
+        count = Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+        return Response({"updated": count})
+
+
+
+# /api/waitlist/
+#   GET    /api/waitlist/        - my places in queues (teacher - own courses, admin - all)
+#   POST   /api/waitlist/        - join the queue {"course": 2}
+#   DELETE /api/waitlist/<id>/   - leave the queue
+class WaitlistViewSet(mixins.ListModelMixin,
+                      mixins.CreateModelMixin,
+                      mixins.DestroyModelMixin,
+                      viewsets.GenericViewSet):
+    serializer_class = WaitlistSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        items = Waitlist.objects.select_related("student", "course")
+        if is_admin(user):
+            pass
+        elif is_teacher(user):
+            items = items.filter(course__teacher=user)
+        else:
+            items = items.filter(student=user)
+        # filter by course: ?course=2
+        course = self.request.query_params.get("course")
+        if course:
+            items = items.filter(course_id=course)
+        return items
+
+    def perform_create(self, serializer):
+        try:
+            entry = serializer.save()
+        except IntegrityError:
+            raise ValidationError("you are already in the waitlist")
+        email_waitlist_joined(entry)
+
+    def perform_destroy(self, instance):
+        if not (is_admin(self.request.user) or instance.student == self.request.user):
+            raise PermissionDenied("you can't remove this waitlist entry")
+        instance.delete()
+
+
+# GET /api/teacher/courses/ - курсы учителя: студенты, баллы, оценки (admin видит все курсы)
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def teacher_courses(request):
+    user = request.user
+    if not (is_teacher(user) or is_admin(user)):
+        raise PermissionDenied("only teachers can see this")
+
+    courses = (Course.objects.select_related("teacher")
+               .prefetch_related("enrollments__student"))
+    if not is_admin(user):
+        courses = courses.filter(teacher=user)
+
+    result = []
+    for course in courses:
+        students = []
+        for e in course.enrollments.all():
+       
+            total = e.midterm_score * course.midterm_weight + e.final_score * course.final_weight
+            students.append({
+                "enrollment_id": e.id,
+                "student_id": e.student_id,
+                "name": e.student.get_full_name() or e.student.username,
+                "midterm_score": float(e.midterm_score),
+                "final_score": float(e.final_score),
+                "total_score": round(float(total), 1),
+                "grade": e.grade,
+            })
+        students.sort(key=lambda s: s["name"].lower())
+        average = (round(sum(s["total_score"] for s in students) / len(students), 1)
+                   if students else None)
+        result.append({
+            "id": course.id,
+            "code": course.code,
+            "title": course.title,
+            "credits": course.credits,
+            "max_students": course.max_students,
+            "students_count": len(students),
+            "average_total": average,
+            "students": students,
+        })
+    return Response(result)
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def my_assignments(request):
+    user = request.user
+    as_student = not (is_admin(user) or is_teacher(user))
+
+    if is_admin(user):
+        assignments = Assignment.objects.all()
+    elif is_teacher(user):
+        assignments = Assignment.objects.filter(course__teacher=user)
+    else:
+        assignments = Assignment.objects.filter(course__enrollments__student=user)
+
+    assignments = (assignments.select_related("course")
+                   .annotate(submissions_count=Count("submissions"))
+                   .order_by(F("due_date").asc(nulls_last=True), "id"))
+
+    own = {}
+    if as_student:
+        own = {s.assignment_id: s for s in Submission.objects.filter(student=user)}
+
+    items = []
+    for a in assignments:
+        sub = own.get(a.id)
+        if not as_student:
+            status = None
+        elif sub is None:
+            status = "pending"
+        elif sub.score is None:
+            status = "submitted"
+        else:
+            status = "graded"
+        items.append({
+            "id": a.id,
+            "title": a.title,
+            "course_id": a.course_id,
+            "course_code": a.course.code,
+            "due_date": a.due_date.isoformat() if a.due_date else None,
+            "max_score": a.max_score,
+            "status": status,
+            "score": sub.score if sub else None,
+            "submissions_count": None if as_student else a.submissions_count,
+        })
+    return Response(items)

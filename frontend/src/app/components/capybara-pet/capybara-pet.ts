@@ -1,5 +1,6 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { TranslatePipe } from '../../services/translate.pipe';
+import { PreferencesService } from '../../services/preferences.service';
 
 // Пиксельная капибара-питомец (как vscode-pets).
 // • Гуляет по всему периметру окна: по низу, по правой стене, вверх ногами по верху, по левой стене.
@@ -132,6 +133,8 @@ export class CapybaraPet implements OnInit, OnDestroy {
   protected message = signal(''); // ключ перевода фразы в облачке
   protected bubbleAlign = signal<'start' | 'center' | 'end'>('center');
 
+  private prefs = inject(PreferencesService);
+
   private s = 0; // пройденное расстояние по периметру, px
   private direction: 1 | -1 = 1; // 1 — против часовой стрелки (низ → право → верх → лево), -1 — обратно
   private ticks = 0;
@@ -146,7 +149,6 @@ export class CapybaraPet implements OnInit, OnDestroy {
   private startY = 0;
   private offsetX = 0;
   private offsetY = 0;
-  private suppressClick = false;
 
   private readonly onResize = () => this.place();
 
@@ -168,14 +170,18 @@ export class CapybaraPet implements OnInit, OnDestroy {
     window.removeEventListener('resize', this.onResize);
   }
 
-  // ---------- клик ----------
-  onClick(): void {
-    if (this.suppressClick) {
-      this.suppressClick = false; // это было перетаскивание, а не клик
-      return;
-    }
+  // ---------- поглаживание ----------
+  // Мышь и палец считаем в onPointerUp: событие click в некоторых браузерах
+  // (например, Яндекс) не приходит, если капибара успела сдвинуться, пока кнопку держали.
+  // Здесь обрабатываем только клавиатуру (Enter / пробел дают click с detail = 0).
+  onClick(event: MouseEvent): void {
+    if (event.detail === 0) this.pet();
+  }
+
+  private pet(): void {
     this.say(MESSAGES[Math.floor(Math.random() * MESSAGES.length)]);
     this.pauseTicks = 30;
+    this.prefs.countPet(); // для достижения «Друг капибары»
   }
 
   // ---------- перетаскивание ----------
@@ -186,6 +192,7 @@ export class CapybaraPet implements OnInit, OnDestroy {
     this.startY = event.clientY;
     this.offsetX = event.clientX - this.cx();
     this.offsetY = event.clientY - this.cy();
+    this.pauseTicks = Math.max(this.pauseTicks, 5); // не убегать, пока кнопку держат
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
@@ -211,10 +218,20 @@ export class CapybaraPet implements OnInit, OnDestroy {
   onPointerUp(event: PointerEvent): void {
     if (event.pointerId !== this.pointerId) return;
     this.pointerId = null;
-    if (!this.dragging()) return; // не двигали — это обычный клик, его обработает onClick
+    if (event.type === 'pointercancel') {
+      // браузер прервал жест (например, прокрутка) — это не поглаживание
+      if (this.dragging()) {
+        this.dragging.set(false);
+        this.dropAt(this.cx(), this.cy());
+      }
+      return;
+    }
+    if (!this.dragging()) {
+      this.pet(); // не двигали — значит погладили
+      return;
+    }
 
     this.dragging.set(false);
-    this.suppressClick = true;
     this.dropAt(this.cx(), this.cy());
   }
 

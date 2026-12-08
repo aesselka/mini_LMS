@@ -292,6 +292,76 @@ select {
   transition: background-color 0.2s, color 0.2s, border-color 0.2s;
 }
 
+/* Профиль: аватар и ссылка на настройки */
+.profile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.settings-link {
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.settings-link:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* «Редактировать профиль» — главная кнопка профиля */
+.edit-link {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.edit-link:hover {
+  color: var(--on-primary);
+  filter: brightness(1.08);
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.logout-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--error-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--error);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: var(--error-bg);
+}
+
+/* ---------- Каркас: боковое меню слева (для вошедших) ---------- */
+.shell {
+  min-height: 100vh;
+}
+
+@media (min-width: 901px) {
+  .shell.with-sidebar {
+    margin-left: 240px;
+  }
+}
+
 /* ---------- Телефон ---------- */
 @media (max-width: 600px) {
   .page {
@@ -356,4 +426,26 @@ select {
   flex-shrink: 0;      /* не сжимать бейдж с кредитами */
   color: #6b7280;
   font-size: 0.875rem;
+}
+
+/* Сброс пароля без почты (только режим разработки) */
+.dev-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px dashed var(--warning);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.dev-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+.dev-text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.dev-box .btn {
+  display: inline-block;
+  text-decoration: none;
 }

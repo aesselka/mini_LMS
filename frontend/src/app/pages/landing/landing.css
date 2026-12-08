@@ -1,0 +1,935 @@
+/* Главная для гостей: «тетрадь» в цветах CapyClass.
+   Цвета берутся из переменных сайта (styles.css), поэтому тёмная тема работает сама. */
+:host {
+  /* пастельные цвета стикеров и вкладок */
+  --yellow: #fff0a3;
+  --mint: #ddf6ea;
+  --pink: #ffe4ec;
+  --lilac: #ece9ff;
+  --sky: #e0f2fe;
+  --grid: rgba(79, 70, 229, 0.05);
+  --margin-red: #f6c3cd;
+  --paper-line: #eef0ff;
+  --tape: rgba(165, 180, 252, 0.5);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  --code-bg: #1e1b4b;
+  --code-bar: #2e2a6b;
+
+  display: block;
+  /* растягиваем на всю ширину: у main.page есть отступы 40px 16px */
+  margin: -40px -16px;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 26px 26px;
+  overflow-x: hidden;
+}
+
+:host-context([data-theme='dark']) {
+  --yellow: #4a4220;
+  --mint: #1d3b30;
+  --pink: #45232f;
+  --lilac: #2c2850;
+  --sky: #18344a;
+  --grid: rgba(129, 140, 248, 0.06);
+  --margin-red: #6b2a3a;
+  --paper-line: #262a3d;
+  --tape: rgba(129, 140, 248, 0.35);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --code-bg: #0b0a24;
+  --code-bar: #1b1846;
+}
+
+.land {
+  position: relative;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 40px 0;
+}
+
+.margin-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  border-left: 2px solid var(--margin-red);
+}
+
+section {
+  padding-top: 88px;
+}
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.sub {
+  max-width: 52ch;
+  margin: 0 0 28px;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* ---------- кнопки ---------- */
+.l-btn {
+  padding: 14px 22px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.22);
+}
+
+.l-btn:hover {
+  background: var(--primary-dark);
+}
+
+.l-btn.small {
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.l-link {
+  padding: 4px 2px;
+  border: none;
+  background: linear-gradient(transparent 70%, var(--primary-soft) 70%);
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.l-btn:focus-visible,
+.l-link:focus-visible,
+.tab:focus-visible,
+.enroll:focus-visible,
+.quiz-options button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ================= Первый экран ================= */
+.hero {
+  display: grid;
+  /* minmax(0, …): длинное слово не раздвигает колонку и не наезжает на карточки справа */
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+  padding-top: 24px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+h1 {
+  margin: 0 0 22px;
+  /* размер подстраивается под ширину экрана: казахские слова длиннее английских */
+  font-size: clamp(36px, 4.2vw, 54px);
+  overflow-wrap: break-word;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+.accent {
+  background: linear-gradient(transparent 60%, var(--primary-soft) 60%);
+}
+
+.wavy {
+  display: inline;
+  text-decoration: underline wavy var(--primary) 3px;
+  text-underline-offset: 12px;
+  text-decoration-skip-ink: none;
+}
+
+.lead {
+  max-width: 34ch;
+  margin: 0 0 30px;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 44px;
+}
+
+.free-note {
+  position: absolute;
+  left: 110px;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+
+/* правая часть: карточки «на столе» */
+.desk {
+  position: relative;
+  height: 460px;
+}
+
+.todo,
+.polaroid,
+.homework,
+.course,
+.quiz,
+.code-sheet,
+.step,
+.final {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.todo {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  width: 320px;
+  padding: 20px 22px 18px 40px;
+  border-radius: 14px;
+  transform: rotate(-2deg);
+}
+
+.todo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 24px;
+  border-left: 2px solid var(--margin-red);
+}
+
+.todo h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.todo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  border-bottom: 1px solid var(--paper-line);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.todo li.done span {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.box.on {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.bar {
+  height: 8px;
+  margin-top: 14px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--primary);
+  transition: width 0.3s;
+}
+
+.polaroid {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  padding: 14px 14px 12px;
+  border-radius: 6px;
+  text-align: center;
+  transform: rotate(4deg);
+}
+
+.photo {
+  padding: 14px 18px 8px;
+  border-radius: 4px;
+  background: var(--primary-soft);
+}
+
+.caption {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  z-index: 2;
+  width: 80px;
+  height: 22px;
+  margin-left: -40px;
+  background: var(--tape);
+  transform: rotate(-3deg);
+}
+
+.stamp {
+  position: absolute;
+  right: 190px;
+  bottom: 150px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 92px;
+  height: 92px;
+  border: 3px solid var(--primary);
+  border-radius: 50%;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+  transform: rotate(-14deg);
+}
+
+.stamp b {
+  font-size: 26px;
+}
+
+.sticky {
+  position: absolute;
+  width: 170px;
+  padding: 14px 16px;
+  border-radius: 4px;
+  box-shadow: 0 6px 16px rgba(31, 41, 55, 0.08);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sticky small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.sticky.yellow {
+  right: 30px;
+  bottom: 70px;
+  background: var(--yellow);
+  transform: rotate(-3deg);
+}
+
+.sticky.pink {
+  bottom: 40px;
+  left: 70px;
+  background: var(--pink);
+  transform: rotate(3deg);
+}
+
+/* ================= Реальные задачи ================= */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.homework {
+  position: relative;
+  padding: 24px 26px 22px 52px;
+  border-radius: 14px;
+  background-image: linear-gradient(transparent 35px, var(--paper-line) 35px);
+  background-size: 100% 36px;
+}
+
+.homework::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 32px;
+  border-left: 2px solid var(--margin-red);
+}
+
+.hw-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.hw-head span {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.hw-text {
+  margin: 10px 0 14px;
+  font-size: 16px;
+  line-height: 36px;
+}
+
+.hw-review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hw-comment {
+  display: block;
+  font-size: 16px;
+}
+
+.hw-review small {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.grade {
+  position: relative;
+  flex-shrink: 0;
+  padding: 6px 22px;
+  color: var(--primary);
+  font-size: 40px;
+  font-weight: 900;
+}
+
+.grade svg {
+  position: absolute;
+  inset: -4px -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 8px);
+}
+
+/* ================= Каталог ================= */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: -1px;
+}
+
+.tab {
+  position: relative;
+  padding: 10px 18px 12px;
+  border: none;
+  border-radius: 12px 12px 0 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab.prog { background: var(--lilac); }
+.tab.math { background: var(--mint); }
+.tab.lang { background: var(--pink); }
+.tab.biz { background: var(--yellow); }
+.tab.all { background: var(--sky); }
+
+.tab.on {
+  z-index: 1;
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 -4px 12px rgba(79, 70, 229, 0.06);
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  min-height: 150px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 0 18px 18px 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.course {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.course-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.course-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.course-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.course-code {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.course h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.course-meta,
+.course-students {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.course-students {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.enroll {
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.course h3 + .course-meta {
+  margin-top: 2px;
+}
+
+.course-students {
+  margin-bottom: 12px;
+}
+
+.enroll:hover {
+  background: var(--primary-dark);
+}
+
+.empty {
+  grid-column: 1 / -1;
+  margin: auto;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0 0 10px;
+}
+
+/* тест */
+.quiz {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 26px;
+  align-items: center;
+  margin-top: 28px;
+  padding: 22px 28px;
+  border-radius: 14px;
+}
+
+.quiz h3 {
+  margin: 0 0 4px;
+}
+
+.quiz-sub,
+.quiz-q {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+}
+
+.quiz-q {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.quiz-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.quiz-options button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quiz-options button:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.quiz-options .box {
+  pointer-events: none;
+}
+
+.quiz-result {
+  margin: 0 0 12px;
+  color: var(--primary);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.quiz-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.quiz-step {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ================= Чему вы научитесь ================= */
+.code-sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 34px 24px;
+  padding: 40px 32px 30px;
+  border-radius: 16px;
+  background-image: linear-gradient(transparent 39px, var(--paper-line) 39px);
+  background-size: 100% 40px;
+}
+
+.sheet-note {
+  position: absolute;
+  top: -30px;
+  right: 24px;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  transform: rotate(-3deg);
+}
+
+.snippet {
+  position: relative;
+}
+
+.snippet:nth-child(4n + 2) { transform: rotate(-2deg); }
+.snippet:nth-child(4n + 3) { transform: rotate(1.5deg); }
+.snippet:nth-child(4n + 4) { transform: rotate(-1deg); }
+.snippet:nth-child(4n + 5) { transform: rotate(2deg); }
+
+.snippet .tape {
+  width: 68px;
+  height: 20px;
+  margin-left: -34px;
+}
+
+.win {
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--code-bg);
+  box-shadow: 0 10px 22px rgba(30, 27, 75, 0.22);
+}
+
+.win-bar {
+  display: flex;
+  gap: 5px;
+  padding: 8px 10px;
+  background: var(--code-bar);
+}
+
+.win-bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4b4794;
+}
+
+.win pre {
+  min-height: 78px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  color: #e0e7ff;
+  font: 12.5px/1.6 ui-monospace, Consolas, 'Cascadia Mono', Menlo, monospace;
+  white-space: pre-wrap;
+}
+
+.win .k { color: #c4b5fd; font-weight: 700; }
+.win .s { color: #fde68a; }
+.win .f { color: #93c5fd; }
+.win .c { color: #86efac; }
+
+.snippet-cap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 0 4px;
+}
+
+.snippet-cap b {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.snippet-cap small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ================= Шаги ================= */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 22px;
+}
+
+.step {
+  padding: 24px;
+  border-radius: 16px;
+}
+
+.step-n {
+  color: var(--primary);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.step h3 {
+  margin: 10px 0 6px;
+}
+
+.step p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* ================= Вопросы ================= */
+.faq {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.note {
+  position: relative;
+  min-height: 160px;
+  padding: 22px 20px 20px;
+  border-radius: 6px;
+  box-shadow: 0 10px 20px rgba(43, 42, 85, 0.08);
+}
+
+.note:nth-child(1) { background: var(--yellow); transform: rotate(-2deg); }
+.note:nth-child(2) { background: var(--mint); transform: rotate(1.5deg); }
+.note:nth-child(3) { background: var(--pink); transform: rotate(-1deg); }
+.note:nth-child(4) { background: var(--lilac); transform: rotate(2deg); }
+
+.note b {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.note p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* ================= Финал ================= */
+.final {
+  position: relative;
+  margin-top: 140px;
+  padding: 60px 40px 56px;
+  border-radius: 24px;
+  text-align: center;
+}
+
+.final-capy {
+  position: absolute;
+  top: -96px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.final p {
+  margin: 6px 0 26px;
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+.foot {
+  padding: 50px 0 30px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ================= Адаптив ================= */
+@media (max-width: 980px) {
+  .hero,
+  .split {
+    grid-template-columns: 1fr;
+  }
+
+  .desk {
+    max-width: 520px;
+  }
+
+  .shelf,
+  .code-sheet,
+  .faq {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  :host {
+    margin: -24px -12px;
+  }
+
+  .land {
+    padding: 16px 20px 0;
+  }
+
+  .margin-line,
+  .desk {
+    display: none;
+  }
+
+  h1 {
+    font-size: 40px;
+  }
+
+  h2 {
+    font-size: 28px;
+  }
+
+  section {
+    padding-top: 64px;
+  }
+
+  .shelf,
+  .code-sheet,
+  .faq,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .quiz {
+    grid-template-columns: 1fr;
+  }
+
+  .quiz-step {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i {
+    transition: none;
+  }
+}
