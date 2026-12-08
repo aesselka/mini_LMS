@@ -19,6 +19,17 @@
   "profile.students": "Студенттер",
   "profile.teachers": "Мұғалімдер",
   "profile.courses": "Курстар",
+  "profile.totalCredits": "Барлық кредит",
+  "profile.transcript": "Транскрипт және курстар",
+  "profile.col.code": "Код",
+  "profile.col.title": "Атауы",
+  "profile.col.credits": "Кредит",
+  "profile.col.grade": "Баға",
+  "profile.noTranscript": "Транскриптте әзірге жазба жоқ.",
+  "profile.teaching": "Мен жүргізетін курстар",
+  "profile.creditsN": "{n} кредит",
+  "profile.noTeaching": "Курстар әлі тағайындалмаған.",
+  "profile.noStats": "Статистика әзірге жоқ.",
 
   "roles.student": "Студент",
   "roles.teacher": "Оқытушы",
@@ -153,6 +164,11 @@
   "sim.target90.need": "{goal}%-ға (жоғары стипендия) жету үшін Final-ды кемінде {score} балға тапсыру керек.",
   "sim.target90.done": "Жоғары стипендия деңгейі ({goal}%) қазірдің өзінде кепілдендірілген.",
   "sim.target90.impossible": "Бұл курс бойынша {goal}%-ға жету енді мүмкін емес — GPA үшін баллды барынша көтер.",
+  "sim.loading": "Курстарыңыз жүктелуде…",
+  "sim.loadError": "Бағаларды жүктеу мүмкін болмады. Сервер іске қосылғанын тексеріп, қайталап көріңіз.",
+  "sim.noCourses": "Сіз әлі бірде-бір курсқа жазылмағансыз.",
+  "sim.noGrades": "Әзірге бағаланған жұмыс жоқ. Оқытушы алғашқы тапсырманы бағалағанда симулятор пайда болады.",
+  "sim.currentAvg": "Бағаланған жұмыстардың орташа балы: {avg}% (бағаланды: {n})",
 
   "nav.settings": "Баптаулар",
 
@@ -440,6 +456,6 @@
   "calendar.d2": "Ср",
   "calendar.d3": "Бс",
   "calendar.d4": "Жм",
-  "calendar.d5": "Сб",
+  "calendar.d5": "Сн",
   "calendar.d6": "Жс"
 }
