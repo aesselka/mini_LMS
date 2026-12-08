@@ -16,6 +16,7 @@ from rest_framework import serializers as drf_serializers
 from .serializers import RegisterSerializer, UserSerializer, check_username
 from .permissions import IsAdminRole
 from courses.models import Course
+from django.core.cache import cache
 
 User = get_user_model()
 
@@ -37,20 +38,40 @@ class RegisterView(APIView):
             "user": UserSerializer(user).data
         }, status=status.HTTP_201_CREATED)
 
+MAX_LOGIN_ATTEMPTS = 5
+LOCKOUT_SECONDS = 60
+
 class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        username = request.data.get("username")
-        password = request.data.get("password")
-        
-        user = authenticate(username=username, password=password)
+        raw_username = (request.data.get("username") or "").strip()
+        password = request.data.get("password") or ""
+
+        if not raw_username or not password:
+            return Response(
+                {"error": "Username and password are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        cache_key = f"login_attempts:{raw_username.lower()}"
+        attempts = cache.get(cache_key, 0)
+        if attempts >= MAX_LOGIN_ATTEMPTS:
+            return Response(
+                {"error": f"Too many failed login attempts for '{raw_username}'. Try again in {LOCKOUT_SECONDS} seconds."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
+        user = authenticate(username=raw_username, password=password)
         if user is not None:
+            cache.delete(cache_key)
             token, _ = Token.objects.get_or_create(user=user)
             return Response({
                 "token": token.key,
                 "user": UserSerializer(user).data
             }, status=status.HTTP_200_OK)
+
+        cache.set(cache_key, attempts + 1, timeout=LOCKOUT_SECONDS)
         return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
 class UserProfileView(APIView):
