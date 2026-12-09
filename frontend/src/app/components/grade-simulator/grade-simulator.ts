@@ -11,6 +11,8 @@ interface CourseStanding {
   title: string;
   graded: number; // сколько работ уже оценено
   current_midterm_avg: number | null; // средний % за оценённые работы; null — оценок ещё нет
+  midterm_weight?: number;
+  final_weight?: number;
 }
 
 // Весь ответ GET /api/courses/my-standing/
@@ -19,6 +21,7 @@ interface StandingResponse {
   final_weight: number; // 0.4
   courses: CourseStanding[];
 }
+
 
 // Симулятор «что если»: студент двигает ползунок Final и видит итог, букву и статус стипендии.
 // Данные настоящие — средний балл за оценённые работы по каждому курсу.
@@ -55,7 +58,7 @@ interface StandingResponse {
             </header>
 
             <div class="slider">
-              <span>{{ 'sim.expectedFinal' | t: { w: finalPercent() } }}: <b>{{ finalOf(c) }}</b></span>
+            <span>{{ 'sim.expectedFinal' | t: { w: finalPercent(c) } }}: <b>{{ finalOf(c) }}</b></span>
               <input
                 type="range"
                 min="0"
@@ -63,7 +66,7 @@ interface StandingResponse {
                 step="1"
                 [value]="finalOf(c)"
                 (input)="setFinal(c.course_id, $event)"
-                [attr.aria-label]="'sim.expectedFinal' | t: { w: finalPercent() }"
+                [attr.aria-label]="'sim.expectedFinal' | t: { w: finalPercent(c) }"
               />
             </div>
 
@@ -208,8 +211,17 @@ export class GradeSimulatorComponent implements OnInit {
     });
   }
 
-  finalPercent(): number {
-    return Math.round(this.weights().final * 100);
+    // веса конкретного курса; если их нет в ответе, берём общие
+  weightsOf(c: CourseStanding): Weights {
+    return {
+      midterm: c.midterm_weight ?? this.weights().midterm,
+      final: c.final_weight ?? this.weights().final,
+    };
+  }
+
+  finalPercent(c?: CourseStanding): number {
+    const w = c ? this.weightsOf(c) : this.weights();
+    return Math.round(w.final * 100);
   }
 
   finalOf(c: CourseStanding): number {
@@ -222,10 +234,10 @@ export class GradeSimulatorComponent implements OnInit {
   }
 
   result(c: CourseStanding) {
-    return simulate(c.current_midterm_avg ?? 0, this.finalOf(c), this.weights());
+    return simulate(c.current_midterm_avg ?? 0, this.finalOf(c), this.weightsOf(c));
   }
 
   hints(c: CourseStanding) {
-    return targetHints(c.current_midterm_avg ?? 0, this.weights());
+    return targetHints(c.current_midterm_avg ?? 0, this.weightsOf(c));
   }
 }

@@ -16,6 +16,13 @@ class Course(models.Model):
 
     max_students = models.PositiveSmallIntegerField(default=30)
 
+    prerequisites = models.ManyToManyField(
+    "self",
+    symmetrical=False,
+    blank=True,
+    related_name="required_for",
+)
+
     midterm_weight = models.DecimalField(
         max_digits=3,
         decimal_places=2,
@@ -303,13 +310,6 @@ def notify_grade_and_threshold(enrollment, passing_score=Decimal("50.00")):
                     f"from the passing threshold ({passing_score}) for course {enrollment.course.code}."
                 ),
             )
-class Waitlist(models.Model):
-    student = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="waitlist_entries",
-        limit_choices_to={"role": "student"},
-    )
     course = models.ForeignKey(
         Course,
         on_delete=models.CASCADE,
