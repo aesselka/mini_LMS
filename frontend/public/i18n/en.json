@@ -151,7 +151,7 @@
   "sim.total": "Total",
   "sim.letter": "Grade",
   "sim.gpa": "GPA points",
-  "sim.formula": "Total = 0.6 × Midterm + 0.4 × Final",
+  "sim.formula": "Total = Midterm × its weight + Final × its weight",
 
   "sim.status.high": "Increased scholarship level (90%+)",
   "sim.status.ok": "The scholarship is safe",

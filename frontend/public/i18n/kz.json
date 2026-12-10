@@ -151,7 +151,7 @@
   "sim.total": "Қорытынды балл",
   "sim.letter": "Баға",
   "sim.gpa": "GPA ұпайы",
-  "sim.formula": "Қорытынды = 0.6 × Midterm + 0.4 × Final",
+  "sim.formula": "Қорытынды = Midterm × оның үлесі + Final × оның үлесі",
 
   "sim.status.high": "Жоғары стипендия деңгейі (90%+)",
   "sim.status.ok": "Стипендия сақталады",

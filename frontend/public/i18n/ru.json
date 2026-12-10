@@ -151,7 +151,7 @@
   "sim.total": "Итоговый балл",
   "sim.letter": "Оценка",
   "sim.gpa": "Баллы GPA",
-  "sim.formula": "Итог = 0.6 × Midterm + 0.4 × Final",
+  "sim.formula": "Итог = Midterm × его вес + Final × его вес",
 
   "sim.status.high": "Уровень повышенной стипендии (90%+)",
   "sim.status.ok": "Стипендия сохраняется",
